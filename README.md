@@ -1,4 +1,4 @@
-<img src="docs/assets/repasok-logo.jpeg" alt="Logo RePasok" width="180" />
+<p align="center"><img src="docs/assets/RePasok-logo-GPT.png" alt="Logo RePasok" width="400" /></p>
 
 # RePasok — Setup Awal Repositori
 
