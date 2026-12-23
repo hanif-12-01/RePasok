@@ -1,0 +1,28 @@
+{
+  "name": "repasok-web",
+  "version": "0.1.0-alpha.0",
+  "private": true,
+  "description": "Kerangka awal antarmuka Next.js RePasok (sebelumnya TukarGiliran; berdasarkan Draf Teknis 0.1). Dependensi belum diinstal/dikunci.",
+  "engines": {
+    "node": ">=22 <25"
+  },
+  "scripts": {
+    "dev": "next dev --hostname 0.0.0.0 --port 3000",
+    "build": "next build",
+    "start": "next start --hostname 0.0.0.0 --port 3000",
+    "typecheck": "tsc --noEmit",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "next": "^16.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.50.0",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^5.7.0"
+  }
+}

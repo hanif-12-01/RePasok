@@ -1,0 +1,28 @@
+-- Catatan inisialisasi role PostgreSQL (Draf Setup Awal)
+-- Berkas ini sengaja berisi komentar/template saja agar boot lokal tidak gagal
+-- sebelum kata sandi dan kebijakan hak akses disepakati tim.
+--
+-- Prinsip dari Draf Teknis 0.1 (hlm. 3, 4, 7, 11):
+-- 1. `api` adalah satu-satunya proses yang boleh mengubah kolom jadwal (`orders.slot_id`,
+--    `orders.revision`, `slots.revision`) di dalam transaksi pengesahan (`COMMIT`).
+-- 2. `worker` memakai `WORKER_DATABASE_URL` dan TIDAK boleh memiliki izin UPDATE
+--    pada kolom alokasi jadwal `orders` maupun `slots`, serta tidak boleh menyetujui,
+--    membayar, atau menukar alokasi.
+--
+-- TODO sebelum pengujian integrasi nyata:
+-- - Pisahkan role migrasi (`repasok_migrator`), role API (`repasok_api`),
+--   dan role worker (`repasok_worker`).
+-- - Jangan simpan kata sandi di berkas SQL ini; jalankan skrip provisi dengan
+--   secret injection pada deployment/lokal.
+--
+-- Contoh rancangan hak akses minimum untuk `repasok_worker` (belum aktif):
+--   CREATE ROLE repasok_worker LOGIN PASSWORD '<FROM_SECRET>';
+--   GRANT CONNECT ON DATABASE repasok TO repasok_worker;
+--   GRANT USAGE ON SCHEMA public TO repasok_worker;
+--   GRANT SELECT ON memberships, stock_heads, stock_snapshots, slots, orders, proposals, holds, decisions TO repasok_worker;
+--   GRANT SELECT, INSERT, UPDATE ON agent_jobs TO repasok_worker;
+--   GRANT SELECT, INSERT ON agent_events, simulation_runs, audit_events TO repasok_worker;
+--   GRANT SELECT, INSERT ON proposals TO repasok_worker; -- hanya status DRAFT awal
+--   -- Evaluasi apakah `worker` perlu UPDATE terbatas pada kolom `proposals.state` (mis. STALE)
+--   -- atau tetap lewat API/fungsi SQL SECURITY DEFINER yang teraudit.
+--   REVOKE INSERT, UPDATE, DELETE ON orders, slots, decisions, requests FROM repasok_worker;

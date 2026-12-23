@@ -1,0 +1,45 @@
+# Konfigurasi proyek Python — RePasok API & Worker (sebelumnya TukarGiliran; Setup Awal)
+# Target awal sesuai Draf Teknis 0.1 hlm. 3.
+# PENTING: Dependensi belum diinstal dan versi belum dikunci (lockfile belum dibuat).
+# Kunci versi terpasang setelah pengujian instalasi pertama berhasil.
+
+[build-system]
+requires = ["setuptools>=75.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "repasok-api"
+version = "0.1.0a0"
+description = "Kerangka awal API FastAPI, domain simulasi, dan pekerja agen RePasok (sebelumnya TukarGiliran)."
+# Catatan build Docker: sengaja tidak menunjuk `../../README.md` karena build context adalah `./apps/api`.
+# Target laporan adalah Python 3.12; dibuka hingga <3.14 agar sesuai runtime lokal 3.13.5.
+requires-python = ">=3.12,<3.14"
+dependencies = [
+  "fastapi>=0.115,<1.0",
+  "uvicorn[standard]>=0.30,<1.0",
+  "pydantic>=2.9,<3.0",
+  "sqlalchemy>=2.0,<3.0",
+  "alembic>=1.13,<2.0",
+  "psycopg[binary]>=3.2,<4.0",
+  # TODO: Pastikan versi SDK stabil & kompatibilitas GEMINI_MODEL saat instalasi.
+  "google-genai>=1.0,<2.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.3,<9.0",
+  "httpx>=0.27,<1.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["app*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+markers = [
+  "unit: tes unit tanpa database dan tanpa model nyata",
+  "integration: tes integrasi pada PostgreSQL sementara",
+  "mock_model: tes menggunakan model tiruan (bukan eksekusi Gemini langsung)",
+]
