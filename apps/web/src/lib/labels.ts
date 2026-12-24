@@ -33,7 +33,7 @@ export const ANALYSIS_STATUS_TEXT: Record<AnalysisStatus, { label: string; detai
   },
   FAILED: {
     label: "Gagal",
-    detail: "Analisis gagal. Jadwal tidak berubah. Coba lagi dari Antrean pasokan.",
+    detail: "Analisis gagal. Jadwal tidak berubah.",
   },
   CANCELLED: { label: "Dibatalkan", detail: "Analisis dihentikan. Jadwal tidak berubah." },
 };

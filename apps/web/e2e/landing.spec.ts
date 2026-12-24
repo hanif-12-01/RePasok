@@ -327,7 +327,8 @@ test("V15 semua tautan punya tujuan; tidak ada panggilan API, model, atau pihak 
       .map((a) => a.getAttribute("href") ?? "")
       .filter((href) => (href.startsWith("#") ? !document.getElementById(href.slice(1)) : href !== "https://github.com/hanif-12-01/RePasok")),
   );
-  expect(dead).toEqual([]);
+  expect([...new Set(dead)]).toEqual(["/login"]); // satu-satunya tautan ke dalam aplikasi
+  expect((await page.request.get("/login")).status()).toBe(200);
   // tujuh pembuat model 3D dan lisensinya wajib disebut (CC BY 4.0)
   const credits = await page.locator("footer p a").evaluateAll((all) => all.map((a) => (a as HTMLAnchorElement).href));
   expect(credits.filter((href) => href.startsWith("https://sketchfab.com/3d-models/"))).toHaveLength(7);
@@ -342,6 +343,6 @@ test("V16 halaman menyebut data sintetis dan tidak menjanjikan hal yang belum ad
   await open(page);
   const text = await page.locator("body").innerText();
   expect(text.match(/sintetis/gi)!.length).toBeGreaterThanOrEqual(4);
-  expect(text).toContain("layar aplikasinya masih dikerjakan");
+  expect(text).toContain("data sintetis dan tidak mengubah jadwal di aplikasi");
   expect(text).not.toMatch(/\d+\s?%|real[- ]?time|terbukti|pelanggan kami|dipercaya|testimoni|dijamin|TukarGiliran/i);
 });

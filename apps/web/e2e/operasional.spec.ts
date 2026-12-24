@@ -1,10 +1,13 @@
 import { execFileSync } from "node:child_process";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 import { expect, test, type APIRequestContext, type Browser, type Page } from "@playwright/test";
 
 // Alur tiga pihak pada API dan PostgreSQL nyata, dengan pekerja MODEL TIRUAN (MOCK).
 // Jalankan lewat `scripts/uji-operasional.sh`; tanpa lingkungan itu tes dilewati.
 const PASSWORD = process.env.DEMO_PASSWORD ?? "";
 const PYTHON = process.env.E2E_PYTHON ?? "";
+const FAIL_FILE = process.env.MOCK_FAIL_FILE ?? "";
 const PHONE = { width: 390, height: 844 };
 const SHOTS = process.env.E2E_SHOTS;
 
@@ -12,8 +15,24 @@ test.skip(!PYTHON || !PASSWORD, "Butuh scripts/uji-operasional.sh");
 test.setTimeout(90_000);
 test.use({ actionTimeout: 15_000 });
 test.beforeEach(() => {
-  execFileSync(PYTHON, ["-m", "tests.reset_demo"], { cwd: "../api", stdio: "pipe" });
+  if (FAIL_FILE) rmSync(FAIL_FILE, { force: true });
+  python("-m", "tests.reset_demo");
 });
+
+function python(...args: string[]) {
+  execFileSync(PYTHON, args, { cwd: "../api", stdio: "pipe" });
+}
+
+/** Majukan batas waktu semua usulan terbuka ke masa lalu. */
+function expireProposals() {
+  python(
+    "-c",
+    `from sqlalchemy import text
+from app.db import get_api_engine
+with get_api_engine().begin() as c:
+    c.execute(text("UPDATE proposals SET expires_at = now() - interval '1 second'"))`
+  );
+}
 
 async function signIn(page: Page, username: string) {
   if (!page.url().includes("/login")) await page.goto("/login");
@@ -78,6 +97,9 @@ async function approve(page: Page) {
 }
 
 test("masuk, tujuan aman, batas peran, dan keluar", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("banner").getByRole("link", { name: "Masuk" }).click();
+  await expect(page).toHaveURL("/login");
   await page.goto("/antrean");
   await expect(page).toHaveURL("/login?lanjut=%2Fantrean");
   await page.getByLabel("Nama pengguna").fill("distributor");
@@ -222,6 +244,47 @@ test("pengesahan yang jawabannya hilang di jaringan tidak terjadi dua kali", asy
   const orders = await (await distributor.request.get("/api/v1/orders")).json();
   const revisions = Object.fromEntries(orders.items.map((o: { id: string; revision: number }) => [o.id, o.revision]));
   expect(revisions).toEqual({ "PO-A": 2, "PO-B": 2, "PO-C": 1 });
+  for (const order of orders.items) expect([order.qty, order.slot.cost_idr]).toEqual([20, 150000]);
+  const history = await (await distributor.request.get(`/api/v1/proposals/${id}/history`)).json();
+  const commits = history.events.filter((e: { action: string }) => e.action === "PROPOSAL_COMMITTED");
+  expect(commits).toHaveLength(1);
+});
+
+test("usulan kedaluwarsa tidak bisa dijawab dan pesanannya bisa dianalisis lagi", async ({ browser }) => {
+  const distributor = await person(browser, "distributor");
+  await draftFromQueue(distributor);
+  await distributor.getByRole("button", { name: "Kirim ke kedua toko" }).click();
+  await expect(distributor.getByText("Menunggu keputusan toko")).toBeVisible();
+  const tokoA = await person(browser, "toko_a", PHONE);
+  await tokoA.getByRole("link", { name: /Jawab usulan/ }).click();
+  await tokoA.getByRole("button", { name: "Setuju", exact: true }).click();
+  await expect(tokoA.getByRole("button", { name: "Ya, setuju" })).toBeVisible();
+  expireProposals();
+  await tokoA.getByRole("button", { name: "Ya, setuju" }).click();
+  await expect(tokoA.getByText("Lewat batas waktu", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
+  await expect(tokoA.getByRole("button", { name: /setuju/i })).toHaveCount(0);
+  await check(tokoA, "hp-usulan-kedaluwarsa");
+  await expect(distributor.getByText("Lewat batas waktu", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
+  const orders = await (await distributor.request.get("/api/v1/orders")).json();
+  expect(orders.items.map((o: { revision: number }) => o.revision)).toEqual([1, 1, 1]);
+
+  // Penahanan sudah dilepas: usulan baru untuk pesanan yang sama bisa dikirim.
+  await draftFromQueue(distributor);
+  await distributor.getByRole("button", { name: "Kirim ke kedua toko" }).click();
+  await expect(distributor.getByText("Menunggu keputusan toko")).toBeVisible();
+});
+
+test("model gagal ditampilkan jujur dan bisa dicoba lagi", async ({ browser }) => {
+  mkdirSync(dirname(FAIL_FILE), { recursive: true });
+  writeFileSync(FAIL_FILE, "");
+  const distributor = await person(browser, "distributor");
+  await distributor.getByRole("button", { name: "Cari jadwal aman untuk pesanan PO-A" }).click();
+  await expect(distributor.getByText(/Layanan model tidak tersedia/)).toBeVisible({ timeout: 20_000 });
+  await expect(distributor.getByRole("link", { name: "Tinjau usulan" })).toHaveCount(0);
+  await check(distributor, "analisis-gagal");
+  rmSync(FAIL_FILE);
+  await distributor.getByRole("button", { name: "Coba analisis lagi" }).click();
+  await expect(distributor.getByRole("link", { name: "Tinjau usulan" })).toBeVisible({ timeout: 20_000 });
 });
 
 test("analisis menunggu data stok lama lalu menunjuk penggantinya", async ({ browser }) => {

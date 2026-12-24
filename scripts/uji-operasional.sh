@@ -20,6 +20,7 @@ SANDI_DB="$(rahasia)"
 DATABASE_URL="postgresql+psycopg://postgres:$SANDI_DB@127.0.0.1:55440/repasok_test"
 WORKER_DATABASE_URL="$DATABASE_URL?options=-c%20role%3Drepasok_worker"
 export ALLOWED_ORIGINS=http://localhost:3110
+export MOCK_FAIL_FILE="$PWD/apps/web/test-results/model-gagal" # dibuat dan dihapus oleh tes
 
 PIDS=()
 bersihkan() {

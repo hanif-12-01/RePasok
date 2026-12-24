@@ -10,6 +10,7 @@ export const NAV = [
   { href: "#cara-kerja", label: "Cara kerja" },
   { href: "#simulasi", label: "Simulasi" },
   { href: "#kendali-ai", label: "Kendali AI" },
+  { href: "/login", label: "Masuk" },
 ];
 
 /** Header menempel; warnanya mengikuti bagian di bawahnya dan tautan bagian aktif ditandai. */

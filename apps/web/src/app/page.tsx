@@ -166,8 +166,8 @@ export default function LandingPage() {
           <div>
             <strong>RePasok</strong>
             <p>
-              Prototipe untuk GDGoC IPB Software Development Tech League 2026. Halaman ini memakai data sintetis; layar
-              aplikasinya masih dikerjakan.
+              Prototipe untuk GDGoC IPB Software Development Tech League 2026. Halaman ini memakai data sintetis dan
+              tidak mengubah jadwal di aplikasi.
             </p>
             <p>
               Gambar 3D memakai model karya{" "}
@@ -193,6 +193,7 @@ export default function LandingPage() {
             <a href="#simulasi">Simulasi</a>
             <a href="#kendali-ai">Kendali AI</a>
             <a href="#coba">Persetujuan</a>
+            <a href="/login">Masuk aplikasi</a>
             <a href={REPO_URL} rel="noreferrer">
               Repositori
             </a>
