@@ -1,0 +1,4151 @@
+{
+  "schema_version": 1,
+  "synthetic": true,
+  "scope": "Projection tests only. All eligibility checks are assumed to pass. No change to real orders.",
+  "parameters": {
+    "horizon_days": 7,
+    "receipt_after_daily_demand": true,
+    "lost_sales_carry_over": false,
+    "cap_overflow": "record_peak_without_truncating",
+    "initial_stock": {
+      "A": 12,
+      "B": 30
+    },
+    "capacity": {
+      "A": 30,
+      "B": 40
+    },
+    "order_quantity": {
+      "A": 20,
+      "B": 20
+    },
+    "arrival_day_original": {
+      "A": 6,
+      "B": 2
+    },
+    "delays_days_per_store": [
+      0,
+      1
+    ]
+  },
+  "dictionary": {
+    "lost": "Cumulative demand units not served",
+    "excess": "Peak units above storage capacity",
+    "end": "Projected on-hand units at the end of day 7",
+    "safe": "Zero lost and zero excess in both stores",
+    "FAIL": "Unsafe on normal swapped dates",
+    "FRAGILE": "Safe on normal swapped dates but unsafe under at least one delay",
+    "PASS": "Safe across all four swapped dates"
+  },
+  "counts": {
+    "FAIL": 12,
+    "PASS": 9,
+    "FRAGILE": 3
+  },
+  "cases": [
+    {
+      "case_id": "A2-B1",
+      "demand_per_day": {
+        "A": 2,
+        "B": 1
+      },
+      "swap_class": "FAIL",
+      "can_propose_if_other_checks_pass": false,
+      "scenarios": [
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 6,
+            "B": 2
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 18
+            },
+            "B": {
+              "lost": 0,
+              "excess": 8,
+              "end": 43
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 6,
+            "B": 3
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 18
+            },
+            "B": {
+              "lost": 0,
+              "excess": 7,
+              "end": 43
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 7,
+            "B": 2
+          },
+          "expected": {
+            "A": {
+              "lost": 2,
+              "excess": 0,
+              "end": 20
+            },
+            "B": {
+              "lost": 0,
+              "excess": 8,
+              "end": 43
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 7,
+            "B": 3
+          },
+          "expected": {
+            "A": {
+              "lost": 2,
+              "excess": 0,
+              "end": 20
+            },
+            "B": {
+              "lost": 0,
+              "excess": 7,
+              "end": 43
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 2,
+            "B": 6
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 18
+            },
+            "B": {
+              "lost": 0,
+              "excess": 4,
+              "end": 43
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 2,
+            "B": 7
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 18
+            },
+            "B": {
+              "lost": 0,
+              "excess": 3,
+              "end": 43
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 3,
+            "B": 6
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 18
+            },
+            "B": {
+              "lost": 0,
+              "excess": 4,
+              "end": 43
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 3,
+            "B": 7
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 18
+            },
+            "B": {
+              "lost": 0,
+              "excess": 3,
+              "end": 43
+            }
+          },
+          "safe": false
+        }
+      ]
+    },
+    {
+      "case_id": "A2-B2",
+      "demand_per_day": {
+        "A": 2,
+        "B": 2
+      },
+      "swap_class": "PASS",
+      "can_propose_if_other_checks_pass": true,
+      "scenarios": [
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 6,
+            "B": 2
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 18
+            },
+            "B": {
+              "lost": 0,
+              "excess": 6,
+              "end": 36
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 6,
+            "B": 3
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 18
+            },
+            "B": {
+              "lost": 0,
+              "excess": 4,
+              "end": 36
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 7,
+            "B": 2
+          },
+          "expected": {
+            "A": {
+              "lost": 2,
+              "excess": 0,
+              "end": 20
+            },
+            "B": {
+              "lost": 0,
+              "excess": 6,
+              "end": 36
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 7,
+            "B": 3
+          },
+          "expected": {
+            "A": {
+              "lost": 2,
+              "excess": 0,
+              "end": 20
+            },
+            "B": {
+              "lost": 0,
+              "excess": 4,
+              "end": 36
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 2,
+            "B": 6
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 18
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 36
+            }
+          },
+          "safe": true
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 2,
+            "B": 7
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 18
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 36
+            }
+          },
+          "safe": true
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 3,
+            "B": 6
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 18
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 36
+            }
+          },
+          "safe": true
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 3,
+            "B": 7
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 18
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 36
+            }
+          },
+          "safe": true
+        }
+      ]
+    },
+    {
+      "case_id": "A2-B3",
+      "demand_per_day": {
+        "A": 2,
+        "B": 3
+      },
+      "swap_class": "PASS",
+      "can_propose_if_other_checks_pass": true,
+      "scenarios": [
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 6,
+            "B": 2
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 18
+            },
+            "B": {
+              "lost": 0,
+              "excess": 4,
+              "end": 29
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 6,
+            "B": 3
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 18
+            },
+            "B": {
+              "lost": 0,
+              "excess": 1,
+              "end": 29
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 7,
+            "B": 2
+          },
+          "expected": {
+            "A": {
+              "lost": 2,
+              "excess": 0,
+              "end": 20
+            },
+            "B": {
+              "lost": 0,
+              "excess": 4,
+              "end": 29
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 7,
+            "B": 3
+          },
+          "expected": {
+            "A": {
+              "lost": 2,
+              "excess": 0,
+              "end": 20
+            },
+            "B": {
+              "lost": 0,
+              "excess": 1,
+              "end": 29
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 2,
+            "B": 6
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 18
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 29
+            }
+          },
+          "safe": true
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 2,
+            "B": 7
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 18
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 29
+            }
+          },
+          "safe": true
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 3,
+            "B": 6
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 18
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 29
+            }
+          },
+          "safe": true
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 3,
+            "B": 7
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 18
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 29
+            }
+          },
+          "safe": true
+        }
+      ]
+    },
+    {
+      "case_id": "A2-B4",
+      "demand_per_day": {
+        "A": 2,
+        "B": 4
+      },
+      "swap_class": "PASS",
+      "can_propose_if_other_checks_pass": true,
+      "scenarios": [
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 6,
+            "B": 2
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 18
+            },
+            "B": {
+              "lost": 0,
+              "excess": 2,
+              "end": 22
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 6,
+            "B": 3
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 18
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 22
+            }
+          },
+          "safe": true
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 7,
+            "B": 2
+          },
+          "expected": {
+            "A": {
+              "lost": 2,
+              "excess": 0,
+              "end": 20
+            },
+            "B": {
+              "lost": 0,
+              "excess": 2,
+              "end": 22
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 7,
+            "B": 3
+          },
+          "expected": {
+            "A": {
+              "lost": 2,
+              "excess": 0,
+              "end": 20
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 22
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 2,
+            "B": 6
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 18
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 22
+            }
+          },
+          "safe": true
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 2,
+            "B": 7
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 18
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 22
+            }
+          },
+          "safe": true
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 3,
+            "B": 6
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 18
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 22
+            }
+          },
+          "safe": true
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 3,
+            "B": 7
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 18
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 22
+            }
+          },
+          "safe": true
+        }
+      ]
+    },
+    {
+      "case_id": "A2-B5",
+      "demand_per_day": {
+        "A": 2,
+        "B": 5
+      },
+      "swap_class": "FRAGILE",
+      "can_propose_if_other_checks_pass": false,
+      "scenarios": [
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 6,
+            "B": 2
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 18
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 15
+            }
+          },
+          "safe": true
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 6,
+            "B": 3
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 18
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 15
+            }
+          },
+          "safe": true
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 7,
+            "B": 2
+          },
+          "expected": {
+            "A": {
+              "lost": 2,
+              "excess": 0,
+              "end": 20
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 15
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 7,
+            "B": 3
+          },
+          "expected": {
+            "A": {
+              "lost": 2,
+              "excess": 0,
+              "end": 20
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 15
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 2,
+            "B": 6
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 18
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 15
+            }
+          },
+          "safe": true
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 2,
+            "B": 7
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 18
+            },
+            "B": {
+              "lost": 5,
+              "excess": 0,
+              "end": 20
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 3,
+            "B": 6
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 18
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 15
+            }
+          },
+          "safe": true
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 3,
+            "B": 7
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 18
+            },
+            "B": {
+              "lost": 5,
+              "excess": 0,
+              "end": 20
+            }
+          },
+          "safe": false
+        }
+      ]
+    },
+    {
+      "case_id": "A2-B6",
+      "demand_per_day": {
+        "A": 2,
+        "B": 6
+      },
+      "swap_class": "FAIL",
+      "can_propose_if_other_checks_pass": false,
+      "scenarios": [
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 6,
+            "B": 2
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 18
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 8
+            }
+          },
+          "safe": true
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 6,
+            "B": 3
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 18
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 8
+            }
+          },
+          "safe": true
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 7,
+            "B": 2
+          },
+          "expected": {
+            "A": {
+              "lost": 2,
+              "excess": 0,
+              "end": 20
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 8
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 7,
+            "B": 3
+          },
+          "expected": {
+            "A": {
+              "lost": 2,
+              "excess": 0,
+              "end": 20
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 8
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 2,
+            "B": 6
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 18
+            },
+            "B": {
+              "lost": 6,
+              "excess": 0,
+              "end": 14
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 2,
+            "B": 7
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 18
+            },
+            "B": {
+              "lost": 12,
+              "excess": 0,
+              "end": 20
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 3,
+            "B": 6
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 18
+            },
+            "B": {
+              "lost": 6,
+              "excess": 0,
+              "end": 14
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 3,
+            "B": 7
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 18
+            },
+            "B": {
+              "lost": 12,
+              "excess": 0,
+              "end": 20
+            }
+          },
+          "safe": false
+        }
+      ]
+    },
+    {
+      "case_id": "A3-B1",
+      "demand_per_day": {
+        "A": 3,
+        "B": 1
+      },
+      "swap_class": "FAIL",
+      "can_propose_if_other_checks_pass": false,
+      "scenarios": [
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 6,
+            "B": 2
+          },
+          "expected": {
+            "A": {
+              "lost": 6,
+              "excess": 0,
+              "end": 17
+            },
+            "B": {
+              "lost": 0,
+              "excess": 8,
+              "end": 43
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 6,
+            "B": 3
+          },
+          "expected": {
+            "A": {
+              "lost": 6,
+              "excess": 0,
+              "end": 17
+            },
+            "B": {
+              "lost": 0,
+              "excess": 7,
+              "end": 43
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 7,
+            "B": 2
+          },
+          "expected": {
+            "A": {
+              "lost": 9,
+              "excess": 0,
+              "end": 20
+            },
+            "B": {
+              "lost": 0,
+              "excess": 8,
+              "end": 43
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 7,
+            "B": 3
+          },
+          "expected": {
+            "A": {
+              "lost": 9,
+              "excess": 0,
+              "end": 20
+            },
+            "B": {
+              "lost": 0,
+              "excess": 7,
+              "end": 43
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 2,
+            "B": 6
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 11
+            },
+            "B": {
+              "lost": 0,
+              "excess": 4,
+              "end": 43
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 2,
+            "B": 7
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 11
+            },
+            "B": {
+              "lost": 0,
+              "excess": 3,
+              "end": 43
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 3,
+            "B": 6
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 11
+            },
+            "B": {
+              "lost": 0,
+              "excess": 4,
+              "end": 43
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 3,
+            "B": 7
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 11
+            },
+            "B": {
+              "lost": 0,
+              "excess": 3,
+              "end": 43
+            }
+          },
+          "safe": false
+        }
+      ]
+    },
+    {
+      "case_id": "A3-B2",
+      "demand_per_day": {
+        "A": 3,
+        "B": 2
+      },
+      "swap_class": "PASS",
+      "can_propose_if_other_checks_pass": true,
+      "scenarios": [
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 6,
+            "B": 2
+          },
+          "expected": {
+            "A": {
+              "lost": 6,
+              "excess": 0,
+              "end": 17
+            },
+            "B": {
+              "lost": 0,
+              "excess": 6,
+              "end": 36
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 6,
+            "B": 3
+          },
+          "expected": {
+            "A": {
+              "lost": 6,
+              "excess": 0,
+              "end": 17
+            },
+            "B": {
+              "lost": 0,
+              "excess": 4,
+              "end": 36
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 7,
+            "B": 2
+          },
+          "expected": {
+            "A": {
+              "lost": 9,
+              "excess": 0,
+              "end": 20
+            },
+            "B": {
+              "lost": 0,
+              "excess": 6,
+              "end": 36
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 7,
+            "B": 3
+          },
+          "expected": {
+            "A": {
+              "lost": 9,
+              "excess": 0,
+              "end": 20
+            },
+            "B": {
+              "lost": 0,
+              "excess": 4,
+              "end": 36
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 2,
+            "B": 6
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 11
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 36
+            }
+          },
+          "safe": true
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 2,
+            "B": 7
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 11
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 36
+            }
+          },
+          "safe": true
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 3,
+            "B": 6
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 11
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 36
+            }
+          },
+          "safe": true
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 3,
+            "B": 7
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 11
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 36
+            }
+          },
+          "safe": true
+        }
+      ]
+    },
+    {
+      "case_id": "A3-B3",
+      "demand_per_day": {
+        "A": 3,
+        "B": 3
+      },
+      "swap_class": "PASS",
+      "can_propose_if_other_checks_pass": true,
+      "scenarios": [
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 6,
+            "B": 2
+          },
+          "expected": {
+            "A": {
+              "lost": 6,
+              "excess": 0,
+              "end": 17
+            },
+            "B": {
+              "lost": 0,
+              "excess": 4,
+              "end": 29
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 6,
+            "B": 3
+          },
+          "expected": {
+            "A": {
+              "lost": 6,
+              "excess": 0,
+              "end": 17
+            },
+            "B": {
+              "lost": 0,
+              "excess": 1,
+              "end": 29
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 7,
+            "B": 2
+          },
+          "expected": {
+            "A": {
+              "lost": 9,
+              "excess": 0,
+              "end": 20
+            },
+            "B": {
+              "lost": 0,
+              "excess": 4,
+              "end": 29
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 7,
+            "B": 3
+          },
+          "expected": {
+            "A": {
+              "lost": 9,
+              "excess": 0,
+              "end": 20
+            },
+            "B": {
+              "lost": 0,
+              "excess": 1,
+              "end": 29
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 2,
+            "B": 6
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 11
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 29
+            }
+          },
+          "safe": true
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 2,
+            "B": 7
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 11
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 29
+            }
+          },
+          "safe": true
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 3,
+            "B": 6
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 11
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 29
+            }
+          },
+          "safe": true
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 3,
+            "B": 7
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 11
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 29
+            }
+          },
+          "safe": true
+        }
+      ]
+    },
+    {
+      "case_id": "A3-B4",
+      "demand_per_day": {
+        "A": 3,
+        "B": 4
+      },
+      "swap_class": "PASS",
+      "can_propose_if_other_checks_pass": true,
+      "scenarios": [
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 6,
+            "B": 2
+          },
+          "expected": {
+            "A": {
+              "lost": 6,
+              "excess": 0,
+              "end": 17
+            },
+            "B": {
+              "lost": 0,
+              "excess": 2,
+              "end": 22
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 6,
+            "B": 3
+          },
+          "expected": {
+            "A": {
+              "lost": 6,
+              "excess": 0,
+              "end": 17
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 22
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 7,
+            "B": 2
+          },
+          "expected": {
+            "A": {
+              "lost": 9,
+              "excess": 0,
+              "end": 20
+            },
+            "B": {
+              "lost": 0,
+              "excess": 2,
+              "end": 22
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 7,
+            "B": 3
+          },
+          "expected": {
+            "A": {
+              "lost": 9,
+              "excess": 0,
+              "end": 20
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 22
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 2,
+            "B": 6
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 11
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 22
+            }
+          },
+          "safe": true
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 2,
+            "B": 7
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 11
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 22
+            }
+          },
+          "safe": true
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 3,
+            "B": 6
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 11
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 22
+            }
+          },
+          "safe": true
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 3,
+            "B": 7
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 11
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 22
+            }
+          },
+          "safe": true
+        }
+      ]
+    },
+    {
+      "case_id": "A3-B5",
+      "demand_per_day": {
+        "A": 3,
+        "B": 5
+      },
+      "swap_class": "FRAGILE",
+      "can_propose_if_other_checks_pass": false,
+      "scenarios": [
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 6,
+            "B": 2
+          },
+          "expected": {
+            "A": {
+              "lost": 6,
+              "excess": 0,
+              "end": 17
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 15
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 6,
+            "B": 3
+          },
+          "expected": {
+            "A": {
+              "lost": 6,
+              "excess": 0,
+              "end": 17
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 15
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 7,
+            "B": 2
+          },
+          "expected": {
+            "A": {
+              "lost": 9,
+              "excess": 0,
+              "end": 20
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 15
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 7,
+            "B": 3
+          },
+          "expected": {
+            "A": {
+              "lost": 9,
+              "excess": 0,
+              "end": 20
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 15
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 2,
+            "B": 6
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 11
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 15
+            }
+          },
+          "safe": true
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 2,
+            "B": 7
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 11
+            },
+            "B": {
+              "lost": 5,
+              "excess": 0,
+              "end": 20
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 3,
+            "B": 6
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 11
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 15
+            }
+          },
+          "safe": true
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 3,
+            "B": 7
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 11
+            },
+            "B": {
+              "lost": 5,
+              "excess": 0,
+              "end": 20
+            }
+          },
+          "safe": false
+        }
+      ]
+    },
+    {
+      "case_id": "A3-B6",
+      "demand_per_day": {
+        "A": 3,
+        "B": 6
+      },
+      "swap_class": "FAIL",
+      "can_propose_if_other_checks_pass": false,
+      "scenarios": [
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 6,
+            "B": 2
+          },
+          "expected": {
+            "A": {
+              "lost": 6,
+              "excess": 0,
+              "end": 17
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 8
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 6,
+            "B": 3
+          },
+          "expected": {
+            "A": {
+              "lost": 6,
+              "excess": 0,
+              "end": 17
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 8
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 7,
+            "B": 2
+          },
+          "expected": {
+            "A": {
+              "lost": 9,
+              "excess": 0,
+              "end": 20
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 8
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 7,
+            "B": 3
+          },
+          "expected": {
+            "A": {
+              "lost": 9,
+              "excess": 0,
+              "end": 20
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 8
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 2,
+            "B": 6
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 11
+            },
+            "B": {
+              "lost": 6,
+              "excess": 0,
+              "end": 14
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 2,
+            "B": 7
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 11
+            },
+            "B": {
+              "lost": 12,
+              "excess": 0,
+              "end": 20
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 3,
+            "B": 6
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 11
+            },
+            "B": {
+              "lost": 6,
+              "excess": 0,
+              "end": 14
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 3,
+            "B": 7
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 11
+            },
+            "B": {
+              "lost": 12,
+              "excess": 0,
+              "end": 20
+            }
+          },
+          "safe": false
+        }
+      ]
+    },
+    {
+      "case_id": "A4-B1",
+      "demand_per_day": {
+        "A": 4,
+        "B": 1
+      },
+      "swap_class": "FAIL",
+      "can_propose_if_other_checks_pass": false,
+      "scenarios": [
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 6,
+            "B": 2
+          },
+          "expected": {
+            "A": {
+              "lost": 12,
+              "excess": 0,
+              "end": 16
+            },
+            "B": {
+              "lost": 0,
+              "excess": 8,
+              "end": 43
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 6,
+            "B": 3
+          },
+          "expected": {
+            "A": {
+              "lost": 12,
+              "excess": 0,
+              "end": 16
+            },
+            "B": {
+              "lost": 0,
+              "excess": 7,
+              "end": 43
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 7,
+            "B": 2
+          },
+          "expected": {
+            "A": {
+              "lost": 16,
+              "excess": 0,
+              "end": 20
+            },
+            "B": {
+              "lost": 0,
+              "excess": 8,
+              "end": 43
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 7,
+            "B": 3
+          },
+          "expected": {
+            "A": {
+              "lost": 16,
+              "excess": 0,
+              "end": 20
+            },
+            "B": {
+              "lost": 0,
+              "excess": 7,
+              "end": 43
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 2,
+            "B": 6
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 4
+            },
+            "B": {
+              "lost": 0,
+              "excess": 4,
+              "end": 43
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 2,
+            "B": 7
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 4
+            },
+            "B": {
+              "lost": 0,
+              "excess": 3,
+              "end": 43
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 3,
+            "B": 6
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 4
+            },
+            "B": {
+              "lost": 0,
+              "excess": 4,
+              "end": 43
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 3,
+            "B": 7
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 4
+            },
+            "B": {
+              "lost": 0,
+              "excess": 3,
+              "end": 43
+            }
+          },
+          "safe": false
+        }
+      ]
+    },
+    {
+      "case_id": "A4-B2",
+      "demand_per_day": {
+        "A": 4,
+        "B": 2
+      },
+      "swap_class": "PASS",
+      "can_propose_if_other_checks_pass": true,
+      "scenarios": [
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 6,
+            "B": 2
+          },
+          "expected": {
+            "A": {
+              "lost": 12,
+              "excess": 0,
+              "end": 16
+            },
+            "B": {
+              "lost": 0,
+              "excess": 6,
+              "end": 36
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 6,
+            "B": 3
+          },
+          "expected": {
+            "A": {
+              "lost": 12,
+              "excess": 0,
+              "end": 16
+            },
+            "B": {
+              "lost": 0,
+              "excess": 4,
+              "end": 36
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 7,
+            "B": 2
+          },
+          "expected": {
+            "A": {
+              "lost": 16,
+              "excess": 0,
+              "end": 20
+            },
+            "B": {
+              "lost": 0,
+              "excess": 6,
+              "end": 36
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 7,
+            "B": 3
+          },
+          "expected": {
+            "A": {
+              "lost": 16,
+              "excess": 0,
+              "end": 20
+            },
+            "B": {
+              "lost": 0,
+              "excess": 4,
+              "end": 36
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 2,
+            "B": 6
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 4
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 36
+            }
+          },
+          "safe": true
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 2,
+            "B": 7
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 4
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 36
+            }
+          },
+          "safe": true
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 3,
+            "B": 6
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 4
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 36
+            }
+          },
+          "safe": true
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 3,
+            "B": 7
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 4
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 36
+            }
+          },
+          "safe": true
+        }
+      ]
+    },
+    {
+      "case_id": "A4-B3",
+      "demand_per_day": {
+        "A": 4,
+        "B": 3
+      },
+      "swap_class": "PASS",
+      "can_propose_if_other_checks_pass": true,
+      "scenarios": [
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 6,
+            "B": 2
+          },
+          "expected": {
+            "A": {
+              "lost": 12,
+              "excess": 0,
+              "end": 16
+            },
+            "B": {
+              "lost": 0,
+              "excess": 4,
+              "end": 29
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 6,
+            "B": 3
+          },
+          "expected": {
+            "A": {
+              "lost": 12,
+              "excess": 0,
+              "end": 16
+            },
+            "B": {
+              "lost": 0,
+              "excess": 1,
+              "end": 29
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 7,
+            "B": 2
+          },
+          "expected": {
+            "A": {
+              "lost": 16,
+              "excess": 0,
+              "end": 20
+            },
+            "B": {
+              "lost": 0,
+              "excess": 4,
+              "end": 29
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 7,
+            "B": 3
+          },
+          "expected": {
+            "A": {
+              "lost": 16,
+              "excess": 0,
+              "end": 20
+            },
+            "B": {
+              "lost": 0,
+              "excess": 1,
+              "end": 29
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 2,
+            "B": 6
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 4
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 29
+            }
+          },
+          "safe": true
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 2,
+            "B": 7
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 4
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 29
+            }
+          },
+          "safe": true
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 3,
+            "B": 6
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 4
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 29
+            }
+          },
+          "safe": true
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 3,
+            "B": 7
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 4
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 29
+            }
+          },
+          "safe": true
+        }
+      ]
+    },
+    {
+      "case_id": "A4-B4",
+      "demand_per_day": {
+        "A": 4,
+        "B": 4
+      },
+      "swap_class": "PASS",
+      "can_propose_if_other_checks_pass": true,
+      "scenarios": [
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 6,
+            "B": 2
+          },
+          "expected": {
+            "A": {
+              "lost": 12,
+              "excess": 0,
+              "end": 16
+            },
+            "B": {
+              "lost": 0,
+              "excess": 2,
+              "end": 22
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 6,
+            "B": 3
+          },
+          "expected": {
+            "A": {
+              "lost": 12,
+              "excess": 0,
+              "end": 16
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 22
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 7,
+            "B": 2
+          },
+          "expected": {
+            "A": {
+              "lost": 16,
+              "excess": 0,
+              "end": 20
+            },
+            "B": {
+              "lost": 0,
+              "excess": 2,
+              "end": 22
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 7,
+            "B": 3
+          },
+          "expected": {
+            "A": {
+              "lost": 16,
+              "excess": 0,
+              "end": 20
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 22
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 2,
+            "B": 6
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 4
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 22
+            }
+          },
+          "safe": true
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 2,
+            "B": 7
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 4
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 22
+            }
+          },
+          "safe": true
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 3,
+            "B": 6
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 4
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 22
+            }
+          },
+          "safe": true
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 3,
+            "B": 7
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 4
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 22
+            }
+          },
+          "safe": true
+        }
+      ]
+    },
+    {
+      "case_id": "A4-B5",
+      "demand_per_day": {
+        "A": 4,
+        "B": 5
+      },
+      "swap_class": "FRAGILE",
+      "can_propose_if_other_checks_pass": false,
+      "scenarios": [
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 6,
+            "B": 2
+          },
+          "expected": {
+            "A": {
+              "lost": 12,
+              "excess": 0,
+              "end": 16
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 15
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 6,
+            "B": 3
+          },
+          "expected": {
+            "A": {
+              "lost": 12,
+              "excess": 0,
+              "end": 16
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 15
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 7,
+            "B": 2
+          },
+          "expected": {
+            "A": {
+              "lost": 16,
+              "excess": 0,
+              "end": 20
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 15
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 7,
+            "B": 3
+          },
+          "expected": {
+            "A": {
+              "lost": 16,
+              "excess": 0,
+              "end": 20
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 15
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 2,
+            "B": 6
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 4
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 15
+            }
+          },
+          "safe": true
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 2,
+            "B": 7
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 4
+            },
+            "B": {
+              "lost": 5,
+              "excess": 0,
+              "end": 20
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 3,
+            "B": 6
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 4
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 15
+            }
+          },
+          "safe": true
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 3,
+            "B": 7
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 4
+            },
+            "B": {
+              "lost": 5,
+              "excess": 0,
+              "end": 20
+            }
+          },
+          "safe": false
+        }
+      ]
+    },
+    {
+      "case_id": "A4-B6",
+      "demand_per_day": {
+        "A": 4,
+        "B": 6
+      },
+      "swap_class": "FAIL",
+      "can_propose_if_other_checks_pass": false,
+      "scenarios": [
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 6,
+            "B": 2
+          },
+          "expected": {
+            "A": {
+              "lost": 12,
+              "excess": 0,
+              "end": 16
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 8
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 6,
+            "B": 3
+          },
+          "expected": {
+            "A": {
+              "lost": 12,
+              "excess": 0,
+              "end": 16
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 8
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 7,
+            "B": 2
+          },
+          "expected": {
+            "A": {
+              "lost": 16,
+              "excess": 0,
+              "end": 20
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 8
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 7,
+            "B": 3
+          },
+          "expected": {
+            "A": {
+              "lost": 16,
+              "excess": 0,
+              "end": 20
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 8
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 2,
+            "B": 6
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 4
+            },
+            "B": {
+              "lost": 6,
+              "excess": 0,
+              "end": 14
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 2,
+            "B": 7
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 4
+            },
+            "B": {
+              "lost": 12,
+              "excess": 0,
+              "end": 20
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 3,
+            "B": 6
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 4
+            },
+            "B": {
+              "lost": 6,
+              "excess": 0,
+              "end": 14
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 3,
+            "B": 7
+          },
+          "expected": {
+            "A": {
+              "lost": 0,
+              "excess": 0,
+              "end": 4
+            },
+            "B": {
+              "lost": 12,
+              "excess": 0,
+              "end": 20
+            }
+          },
+          "safe": false
+        }
+      ]
+    },
+    {
+      "case_id": "A5-B1",
+      "demand_per_day": {
+        "A": 5,
+        "B": 1
+      },
+      "swap_class": "FAIL",
+      "can_propose_if_other_checks_pass": false,
+      "scenarios": [
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 6,
+            "B": 2
+          },
+          "expected": {
+            "A": {
+              "lost": 18,
+              "excess": 0,
+              "end": 15
+            },
+            "B": {
+              "lost": 0,
+              "excess": 8,
+              "end": 43
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 6,
+            "B": 3
+          },
+          "expected": {
+            "A": {
+              "lost": 18,
+              "excess": 0,
+              "end": 15
+            },
+            "B": {
+              "lost": 0,
+              "excess": 7,
+              "end": 43
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 7,
+            "B": 2
+          },
+          "expected": {
+            "A": {
+              "lost": 23,
+              "excess": 0,
+              "end": 20
+            },
+            "B": {
+              "lost": 0,
+              "excess": 8,
+              "end": 43
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 7,
+            "B": 3
+          },
+          "expected": {
+            "A": {
+              "lost": 23,
+              "excess": 0,
+              "end": 20
+            },
+            "B": {
+              "lost": 0,
+              "excess": 7,
+              "end": 43
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 2,
+            "B": 6
+          },
+          "expected": {
+            "A": {
+              "lost": 3,
+              "excess": 0,
+              "end": 0
+            },
+            "B": {
+              "lost": 0,
+              "excess": 4,
+              "end": 43
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 2,
+            "B": 7
+          },
+          "expected": {
+            "A": {
+              "lost": 3,
+              "excess": 0,
+              "end": 0
+            },
+            "B": {
+              "lost": 0,
+              "excess": 3,
+              "end": 43
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 3,
+            "B": 6
+          },
+          "expected": {
+            "A": {
+              "lost": 3,
+              "excess": 0,
+              "end": 0
+            },
+            "B": {
+              "lost": 0,
+              "excess": 4,
+              "end": 43
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 3,
+            "B": 7
+          },
+          "expected": {
+            "A": {
+              "lost": 3,
+              "excess": 0,
+              "end": 0
+            },
+            "B": {
+              "lost": 0,
+              "excess": 3,
+              "end": 43
+            }
+          },
+          "safe": false
+        }
+      ]
+    },
+    {
+      "case_id": "A5-B2",
+      "demand_per_day": {
+        "A": 5,
+        "B": 2
+      },
+      "swap_class": "FAIL",
+      "can_propose_if_other_checks_pass": false,
+      "scenarios": [
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 6,
+            "B": 2
+          },
+          "expected": {
+            "A": {
+              "lost": 18,
+              "excess": 0,
+              "end": 15
+            },
+            "B": {
+              "lost": 0,
+              "excess": 6,
+              "end": 36
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 6,
+            "B": 3
+          },
+          "expected": {
+            "A": {
+              "lost": 18,
+              "excess": 0,
+              "end": 15
+            },
+            "B": {
+              "lost": 0,
+              "excess": 4,
+              "end": 36
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 7,
+            "B": 2
+          },
+          "expected": {
+            "A": {
+              "lost": 23,
+              "excess": 0,
+              "end": 20
+            },
+            "B": {
+              "lost": 0,
+              "excess": 6,
+              "end": 36
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 7,
+            "B": 3
+          },
+          "expected": {
+            "A": {
+              "lost": 23,
+              "excess": 0,
+              "end": 20
+            },
+            "B": {
+              "lost": 0,
+              "excess": 4,
+              "end": 36
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 2,
+            "B": 6
+          },
+          "expected": {
+            "A": {
+              "lost": 3,
+              "excess": 0,
+              "end": 0
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 36
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 2,
+            "B": 7
+          },
+          "expected": {
+            "A": {
+              "lost": 3,
+              "excess": 0,
+              "end": 0
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 36
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 3,
+            "B": 6
+          },
+          "expected": {
+            "A": {
+              "lost": 3,
+              "excess": 0,
+              "end": 0
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 36
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 3,
+            "B": 7
+          },
+          "expected": {
+            "A": {
+              "lost": 3,
+              "excess": 0,
+              "end": 0
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 36
+            }
+          },
+          "safe": false
+        }
+      ]
+    },
+    {
+      "case_id": "A5-B3",
+      "demand_per_day": {
+        "A": 5,
+        "B": 3
+      },
+      "swap_class": "FAIL",
+      "can_propose_if_other_checks_pass": false,
+      "scenarios": [
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 6,
+            "B": 2
+          },
+          "expected": {
+            "A": {
+              "lost": 18,
+              "excess": 0,
+              "end": 15
+            },
+            "B": {
+              "lost": 0,
+              "excess": 4,
+              "end": 29
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 6,
+            "B": 3
+          },
+          "expected": {
+            "A": {
+              "lost": 18,
+              "excess": 0,
+              "end": 15
+            },
+            "B": {
+              "lost": 0,
+              "excess": 1,
+              "end": 29
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 7,
+            "B": 2
+          },
+          "expected": {
+            "A": {
+              "lost": 23,
+              "excess": 0,
+              "end": 20
+            },
+            "B": {
+              "lost": 0,
+              "excess": 4,
+              "end": 29
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 7,
+            "B": 3
+          },
+          "expected": {
+            "A": {
+              "lost": 23,
+              "excess": 0,
+              "end": 20
+            },
+            "B": {
+              "lost": 0,
+              "excess": 1,
+              "end": 29
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 2,
+            "B": 6
+          },
+          "expected": {
+            "A": {
+              "lost": 3,
+              "excess": 0,
+              "end": 0
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 29
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 2,
+            "B": 7
+          },
+          "expected": {
+            "A": {
+              "lost": 3,
+              "excess": 0,
+              "end": 0
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 29
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 3,
+            "B": 6
+          },
+          "expected": {
+            "A": {
+              "lost": 3,
+              "excess": 0,
+              "end": 0
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 29
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 3,
+            "B": 7
+          },
+          "expected": {
+            "A": {
+              "lost": 3,
+              "excess": 0,
+              "end": 0
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 29
+            }
+          },
+          "safe": false
+        }
+      ]
+    },
+    {
+      "case_id": "A5-B4",
+      "demand_per_day": {
+        "A": 5,
+        "B": 4
+      },
+      "swap_class": "FAIL",
+      "can_propose_if_other_checks_pass": false,
+      "scenarios": [
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 6,
+            "B": 2
+          },
+          "expected": {
+            "A": {
+              "lost": 18,
+              "excess": 0,
+              "end": 15
+            },
+            "B": {
+              "lost": 0,
+              "excess": 2,
+              "end": 22
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 6,
+            "B": 3
+          },
+          "expected": {
+            "A": {
+              "lost": 18,
+              "excess": 0,
+              "end": 15
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 22
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 7,
+            "B": 2
+          },
+          "expected": {
+            "A": {
+              "lost": 23,
+              "excess": 0,
+              "end": 20
+            },
+            "B": {
+              "lost": 0,
+              "excess": 2,
+              "end": 22
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 7,
+            "B": 3
+          },
+          "expected": {
+            "A": {
+              "lost": 23,
+              "excess": 0,
+              "end": 20
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 22
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 2,
+            "B": 6
+          },
+          "expected": {
+            "A": {
+              "lost": 3,
+              "excess": 0,
+              "end": 0
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 22
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 2,
+            "B": 7
+          },
+          "expected": {
+            "A": {
+              "lost": 3,
+              "excess": 0,
+              "end": 0
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 22
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 3,
+            "B": 6
+          },
+          "expected": {
+            "A": {
+              "lost": 3,
+              "excess": 0,
+              "end": 0
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 22
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 3,
+            "B": 7
+          },
+          "expected": {
+            "A": {
+              "lost": 3,
+              "excess": 0,
+              "end": 0
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 22
+            }
+          },
+          "safe": false
+        }
+      ]
+    },
+    {
+      "case_id": "A5-B5",
+      "demand_per_day": {
+        "A": 5,
+        "B": 5
+      },
+      "swap_class": "FAIL",
+      "can_propose_if_other_checks_pass": false,
+      "scenarios": [
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 6,
+            "B": 2
+          },
+          "expected": {
+            "A": {
+              "lost": 18,
+              "excess": 0,
+              "end": 15
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 15
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 6,
+            "B": 3
+          },
+          "expected": {
+            "A": {
+              "lost": 18,
+              "excess": 0,
+              "end": 15
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 15
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 7,
+            "B": 2
+          },
+          "expected": {
+            "A": {
+              "lost": 23,
+              "excess": 0,
+              "end": 20
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 15
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 7,
+            "B": 3
+          },
+          "expected": {
+            "A": {
+              "lost": 23,
+              "excess": 0,
+              "end": 20
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 15
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 2,
+            "B": 6
+          },
+          "expected": {
+            "A": {
+              "lost": 3,
+              "excess": 0,
+              "end": 0
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 15
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 2,
+            "B": 7
+          },
+          "expected": {
+            "A": {
+              "lost": 3,
+              "excess": 0,
+              "end": 0
+            },
+            "B": {
+              "lost": 5,
+              "excess": 0,
+              "end": 20
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 3,
+            "B": 6
+          },
+          "expected": {
+            "A": {
+              "lost": 3,
+              "excess": 0,
+              "end": 0
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 15
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 3,
+            "B": 7
+          },
+          "expected": {
+            "A": {
+              "lost": 3,
+              "excess": 0,
+              "end": 0
+            },
+            "B": {
+              "lost": 5,
+              "excess": 0,
+              "end": 20
+            }
+          },
+          "safe": false
+        }
+      ]
+    },
+    {
+      "case_id": "A5-B6",
+      "demand_per_day": {
+        "A": 5,
+        "B": 6
+      },
+      "swap_class": "FAIL",
+      "can_propose_if_other_checks_pass": false,
+      "scenarios": [
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 6,
+            "B": 2
+          },
+          "expected": {
+            "A": {
+              "lost": 18,
+              "excess": 0,
+              "end": 15
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 8
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 6,
+            "B": 3
+          },
+          "expected": {
+            "A": {
+              "lost": 18,
+              "excess": 0,
+              "end": 15
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 8
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 7,
+            "B": 2
+          },
+          "expected": {
+            "A": {
+              "lost": 23,
+              "excess": 0,
+              "end": 20
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 8
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "original",
+          "arrival_day": {
+            "A": 7,
+            "B": 3
+          },
+          "expected": {
+            "A": {
+              "lost": 23,
+              "excess": 0,
+              "end": 20
+            },
+            "B": {
+              "lost": 0,
+              "excess": 0,
+              "end": 8
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 2,
+            "B": 6
+          },
+          "expected": {
+            "A": {
+              "lost": 3,
+              "excess": 0,
+              "end": 0
+            },
+            "B": {
+              "lost": 6,
+              "excess": 0,
+              "end": 14
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 2,
+            "B": 7
+          },
+          "expected": {
+            "A": {
+              "lost": 3,
+              "excess": 0,
+              "end": 0
+            },
+            "B": {
+              "lost": 12,
+              "excess": 0,
+              "end": 20
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 3,
+            "B": 6
+          },
+          "expected": {
+            "A": {
+              "lost": 3,
+              "excess": 0,
+              "end": 0
+            },
+            "B": {
+              "lost": 6,
+              "excess": 0,
+              "end": 14
+            }
+          },
+          "safe": false
+        },
+        {
+          "plan": "swap",
+          "arrival_day": {
+            "A": 3,
+            "B": 7
+          },
+          "expected": {
+            "A": {
+              "lost": 3,
+              "excess": 0,
+              "end": 0
+            },
+            "B": {
+              "lost": 12,
+              "excess": 0,
+              "end": 20
+            }
+          },
+          "safe": false
+        }
+      ]
+    }
+  ]
+}

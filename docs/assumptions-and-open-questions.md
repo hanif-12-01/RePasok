@@ -34,8 +34,8 @@ Seluruh poin di bawah diambil dari **TukarGiliran / Draf Teknis 0.1** (hlm. 1, 3
    - `compose.yaml` lokal sementara menggunakan `repasok_admin` untuk `api` sebagai placeholder; pisahkan sebelum rilis publik/uji keamanan.
 6. **Penamaan & skema tabel `agent_events`** (hlm. 7)
    - Draf menyebut "`agent_jobs` dan `events`"; kerangka menggunakan `agent_events` agar eksplisit. Konfirmasi nama tabel final dan strategi retensi `audit_events`/`requests`.
-7. **Ketersediaan `TukarGiliran-Uji-Stok.json`** (hlm. 10)
-   - Berkas JSON berisi 192 skenario (nama berkas asli dari laporan sumber) belum ada di repositori. Tambahkan berkas resmi agar tes unit deterministik dapat ditulis dan diverifikasi.
+7. **Cakupan `TukarGiliran-Uji-Stok.json`** (hlm. 10) — berkas sudah ada di `apps/api/tests/fixtures/`
+   - Berkas ini hanya menguji proyeksi stok dan kelas hasil. Tim masih perlu menyiapkan kasus acuan untuk penyaringan kelayakan, peringkat, dan versi data.
 8. **Ketersediaan model & penguncian versi dependensi** (hlm. 3 & 4)
    - Uji akses `GEMINI_MODEL=gemini-3.6-flash` saat kredensial sah tersedia.
    - Draf menargetkan **Python 3.12**, **Node.js 22**, **Next.js 16**, **PostgreSQL 17**, **FastAPI**, **Pydantic 2**, dan **Google Gen AI SDK**. Mesin lokal saat setup awal terdeteksi memakai Python `3.13.5` dan Node.js `v24.18.0`; pastikan kompatibilitas dan kunci versi terpasang (`lockfile`) setelah pengujian instalasi.

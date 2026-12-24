@@ -35,10 +35,10 @@ stok_awal_hari_berikut = stok_akhir
 3. Batas perubahan (`cutoff_at`) paling awal.
 4. ID pesanan terkecil.
 
-## 2. Berkas Uji Pendamping yang Belum Tersedia
+## 2. Berkas Uji Pendamping
 
 Draf Teknis 0.1 hlm. 10 merujuk ke berkas pendamping **`TukarGiliran-Uji-Stok.json`** (24 kombinasi permintaan, 192 skenario, 384 proyeksi toko: 9 `PASS`, 3 `FRAGILE`, 12 `FAIL`).
-Berkas tersebut **belum tersedia di repositori ini** dan sengaja **tidak** direkonstruksi/dikarang pada tahap setup awal. Lihat `apps/api/tests/fixtures/README.md`.
+Berkas tersebut ada di `apps/api/tests/fixtures/` dan diuji oleh `apps/api/tests/unit/test_simulation_scenarios.py`.
 
 ## 3. Agen AI (`apps/api/app/agent/`)
 

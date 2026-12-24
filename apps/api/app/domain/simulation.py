@@ -9,16 +9,16 @@ Konvensi dari Draf Teknis 0.1 hlm. 6 (kiriman masuk SETELAH penjualan harian):
 
 Catatan implementasi:
 - Konvensi indeks hari: `base_date` dianggap hari ke-1 (`day_index = (eta_date - base_date).days + 1`).
-  Asumsi pemetaan tanggal kalender ke hari ke-1..7 ini perlu dicocokkan ulang saat
-  berkas resmi `TukarGiliran-Uji-Stok.json` tersedia.
+  Pemetaan tanggal kalender ke hari ke-1..7 ini masih asumsi tim; fixture hanya memakai
+  nomor hari.
 - Uji 4 variasi keterlambatan per jadwal (awal dan usulan): (0, 0), (1, 0), (0, 1), (1, 1).
 - Semua tanggal kedatangan (termasuk +1 hari terlambat) wajib berada dalam rentang `1..horizon_days`.
 - Kelas hasil:
   - `FAIL`: jadwal usulan normal saja sudah gagal, atau tidak ada risiko pada seluruh skenario awal.
   - `FRAGILE`: jadwal usulan normal aman, tetapi minimal satu skenario terlambat gagal.
   - `PASS`: keempat skenario usulan aman DAN minimal satu skenario awal berisiko.
-- Validasi angka penuh terhadap 192 skenario / 384 proyeksi toko menunggu berkas pendamping
-  `TukarGiliran-Uji-Stok.json` yang saat ini belum tersedia di repositori.
+- Angka 192 skenario / 384 proyeksi toko diuji terhadap
+  `tests/fixtures/TukarGiliran-Uji-Stok.json` di `tests/unit/test_simulation_scenarios.py`.
 """
 
 from __future__ import annotations

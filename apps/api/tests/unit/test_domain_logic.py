@@ -1,8 +1,7 @@
 """Unit test domain murni RePasok berbasis Python stdlib (`unittest`).
 
 Menguji contoh sintetis eksplisit pada TukarGiliran / Draf Teknis 0.1 (hlm. 1, 5, 6, 7, 9, 10).
-CATATAN: Berkas resmi 192 skenario `TukarGiliran-Uji-Stok.json` belum tersedia;
-pengujian penuh 192 skenario tetap berada di `test_simulation_scenarios.py` (skip).
+Pengujian penuh 192 skenario acuan berada di `test_simulation_scenarios.py`.
 
 Jalankan tanpa memasang dependensi eksternal:
     python -B -m unittest discover -s apps/api/tests/unit -p "test_*.py" -v

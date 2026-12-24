@@ -66,7 +66,6 @@ Mengikuti tata letak pada Draf Teknis 0.1 (hlm. 3 dan 11):
 
 - Belum menjalankan instalasi/unduhan paket (`npm install`, `pip install`, `docker compose build/up`).
 - Belum mengisi kredensial (`GEMINI_API_KEY`, kata sandi DB, `SESSION_SECRET`).
-- Belum menyertakan berkas pendamping `TukarGiliran-Uji-Stok.json` (belum tersedia di repositori).
 - Belum menjalankan migrasi PostgreSQL, seed demo, atau integrasi langsung ke Gemini API.
 - Belum melakukan commit/push ke GitHub.
 

@@ -67,5 +67,5 @@ docker compose run --rm api pytest -q
 **Catatan penting:** pada tahap kerangka awal ini:
 - Langkah `alembic upgrade head` **belum diuji** terhadap PostgreSQL 17.
 - Langkah `python -m app.seed_demo` akan berhenti dengan `RuntimeError` jika `ALLOW_DEMO_SEED != true`, atau `NotImplementedError` jika diaktifkan karena data demo belum diimplementasikan.
-- `pytest -q` akan melewati (skip) skenario simulasi 192 kasus dan matriks integrasi karena fixture & implementasi belum tersedia.
+- `pytest -q` menjalankan uji domain termasuk 192 skenario acuan, dan melewati (skip) matriks integrasi karena implementasinya belum ada.
 - Jangan lupa mengunci versi dependensi (`requirements.lock`/`uv.lock` dan `package-lock.json`) setelah pengujian instalasi pertama berhasil, serta menguji ketersediaan `GEMINI_MODEL`.
