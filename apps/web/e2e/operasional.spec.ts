@@ -1,0 +1,271 @@
+import { execFileSync } from "node:child_process";
+import { expect, test, type APIRequestContext, type Browser, type Page } from "@playwright/test";
+
+// Alur tiga pihak pada API dan PostgreSQL nyata, dengan pekerja MODEL TIRUAN (MOCK).
+// Jalankan lewat `scripts/uji-operasional.sh`; tanpa lingkungan itu tes dilewati.
+const PASSWORD = process.env.DEMO_PASSWORD ?? "";
+const PYTHON = process.env.E2E_PYTHON ?? "";
+const PHONE = { width: 390, height: 844 };
+const SHOTS = process.env.E2E_SHOTS;
+
+test.skip(!PYTHON || !PASSWORD, "Butuh scripts/uji-operasional.sh");
+test.setTimeout(90_000);
+test.use({ actionTimeout: 15_000 });
+test.beforeEach(() => {
+  execFileSync(PYTHON, ["-m", "tests.reset_demo"], { cwd: "../api", stdio: "pipe" });
+});
+
+async function signIn(page: Page, username: string) {
+  if (!page.url().includes("/login")) await page.goto("/login");
+  await page.getByLabel("Nama pengguna").fill(username);
+  await page.getByLabel("Kata sandi").fill(PASSWORD);
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Keluar" })).toBeVisible();
+}
+
+/** Konteks peramban sendiri per akun: cookie tidak tercampur. */
+async function person(browser: Browser, username: string, viewport?: { width: number; height: number }) {
+  const context = await browser.newContext({ viewport: viewport ?? { width: 1280, height: 800 } });
+  const page = await context.newPage();
+  await signIn(page, username);
+  return page;
+}
+
+async function check(page: Page, name: string) {
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  expect(overflow, `${name} melebar ke samping`).toBeLessThanOrEqual(0);
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true });
+}
+
+async function apiUser(request: APIRequestContext, username: string) {
+  const login = await request.post("/api/v1/auth/login", { data: { username, password: PASSWORD } });
+  const csrf = (await login.json()).csrf_token as string;
+  let count = 0;
+  return async (path: string, data: object) => {
+    const response = await request.post(`/api/v1${path}`, {
+      data,
+      headers: { "X-CSRF-Token": csrf, "Idempotency-Key": `e2e-${username}-${path}-${count++}` },
+    });
+    expect(response.ok(), `${path}: ${await response.text()}`).toBeTruthy();
+    return response.json();
+  };
+}
+
+const stock = (daily_demand: number, hoursAgo = 0) => ({
+  sku: "SKU-DEMO-01",
+  available: 30,
+  capacity: 40,
+  daily_demand,
+  unit: "unit",
+  measured_at: new Date(Date.now() - hoursAgo * 3_600_000 - 1000).toISOString(),
+});
+
+/** Distributor: mulai analisis PO-A dari antrean lalu buka drafnya. */
+async function draftFromQueue(page: Page) {
+  await page.goto("/antrean");
+  await page.getByRole("button", { name: "Cari jadwal aman untuk pesanan PO-A" }).click();
+  await expect(page).toHaveURL(/\/analisis\/job-/);
+  await expect(page.getByText("Model tiruan (MOCK)")).toBeVisible({ timeout: 20_000 });
+  await page.getByRole("link", { name: "Tinjau usulan" }).click();
+  await expect(page.getByRole("button", { name: "Kirim ke kedua toko" })).toBeVisible();
+}
+
+async function approve(page: Page) {
+  await page.getByRole("link", { name: /Jawab usulan/ }).click();
+  await page.getByRole("button", { name: "Setuju", exact: true }).click();
+  await page.getByRole("button", { name: "Ya, setuju" }).click();
+  await expect(page.getByText("Anda sudah menjawab: Setuju")).toBeVisible();
+}
+
+test("masuk, tujuan aman, batas peran, dan keluar", async ({ page }) => {
+  await page.goto("/antrean");
+  await expect(page).toHaveURL("/login?lanjut=%2Fantrean");
+  await page.getByLabel("Nama pengguna").fill("distributor");
+  await page.getByLabel("Kata sandi").fill("sandi-yang-salah");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("alert").filter({ hasText: "Gagal" })).toBeVisible();
+  await signIn(page, "distributor");
+  await expect(page).toHaveURL("/antrean");
+
+  await page.goto("/kondisi-toko");
+  await expect(page.getByText("Layar ini hanya untuk akun toko.")).toBeVisible();
+
+  await page.getByRole("button", { name: "Keluar" }).click();
+  await expect(page).toHaveURL("/login");
+  await page.goto("/riwayat");
+  await expect(page).toHaveURL(/\/login/);
+
+  await page.goto("/login?lanjut=//contoh.test/antrean");
+  await signIn(page, "toko_a");
+  await expect(page).toHaveURL("/usulan");
+});
+
+test("dari antrean sampai riwayat, dengan perubahan data di tengah", async ({ browser }) => {
+  const distributor = await person(browser, "distributor");
+  const [tokoA, tokoB, tokoC] = await Promise.all(
+    ["toko_a", "toko_b", "toko_c"].map((name) => person(browser, name, PHONE))
+  );
+  await expect(tokoA.getByText("Belum ada usulan yang perlu Anda jawab")).toBeVisible();
+  await check(distributor, "antrean");
+
+  await draftFromQueue(distributor);
+  await distributor.goBack();
+  await expect(distributor.getByText("Membuat draf usulan")).toBeVisible();
+  await check(distributor, "analisis");
+  await distributor.goForward();
+  await expect(distributor.getByRole("button", { name: "Kirim ke kedua toko" })).toBeVisible();
+  await check(distributor, "usulan-draf");
+  await distributor.getByRole("button", { name: "Kirim ke kedua toko" }).click();
+  await expect(distributor.getByText("Menunggu keputusan toko")).toBeVisible();
+
+  // Usulan muncul sendiri di kotak masuk A; C tidak diundang.
+  await expect(tokoA.getByRole("link", { name: /Jawab usulan/ })).toBeVisible({ timeout: 15_000 });
+  await expect(tokoC.getByRole("link", { name: /Jawab usulan/ })).toHaveCount(0);
+  await check(tokoA, "hp-usulan-daftar");
+  await tokoA.getByRole("link", { name: /Jawab usulan/ }).click();
+  await expect(tokoA.getByRole("row", { name: /tepat waktu kurang 12 unit aman/ })).toBeVisible();
+  await expect(tokoA.locator("main")).not.toContainText("PO-B");
+  await check(tokoA, "hp-usulan");
+  await tokoA.goBack();
+  await approve(tokoA);
+
+  // B memperbarui kebutuhan: usulan lama batal dan analisis baru dibuat.
+  await tokoB.getByRole("link", { name: "Kondisi toko" }).click();
+  await tokoB.getByRole("button", { name: "Perbarui SKU-DEMO-01" }).click();
+  await expect(tokoB.getByLabel("Stok tersedia")).toBeFocused();
+  await tokoB.getByLabel("Stok tersedia").fill("30");
+  await tokoB.getByLabel("Kebutuhan per hari").fill("5");
+  await tokoB.getByRole("button", { name: "Isi waktu sekarang" }).click();
+  await tokoB.getByRole("button", { name: "Simpan stok" }).click();
+  await expect(tokoB.getByText(/Berhasil: stok SKU-DEMO-01 tersimpan/)).toBeVisible();
+  await check(tokoB, "hp-kondisi-toko");
+
+  await expect(distributor.getByText("Tidak berlaku lagi")).toBeVisible({ timeout: 15_000 });
+  await distributor.getByRole("link", { name: "Buka analisis pengganti" }).click();
+  await distributor.getByRole("link", { name: "Buka analisis terbaru" }).click();
+  await distributor.getByRole("link", { name: "Tinjau usulan" }).click({ timeout: 20_000 });
+  await expect(distributor.getByText("Toko C, pesanan PO-C")).toBeVisible();
+  await distributor.getByRole("button", { name: "Kirim ke kedua toko" }).click();
+
+  await tokoA.goto("/usulan");
+  await approve(tokoA);
+  await expect(tokoC.getByRole("link", { name: /Jawab usulan/ })).toBeVisible({ timeout: 15_000 });
+  await approve(tokoC);
+
+  await distributor.getByRole("link", { name: "Lanjut ke pengesahan" }).click({ timeout: 15_000 });
+  await expect(distributor.getByRole("button", { name: "Sahkan pertukaran" })).toBeEnabled();
+  await check(distributor, "pengesahan");
+  await distributor.getByRole("button", { name: "Sahkan pertukaran" }).click();
+  await expect(distributor.getByRole("heading", { name: "Jadwal resmi sekarang" })).toBeVisible();
+  await expect(distributor.getByRole("button", { name: "Sahkan pertukaran" })).toHaveCount(0);
+  await check(distributor, "pengesahan-selesai");
+
+  await distributor.getByRole("link", { name: "Lihat riwayat" }).click();
+  await expect(distributor).toHaveURL("/riwayat");
+  await expect(distributor.getByText("Pertukaran disahkan")).toHaveCount(1);
+  await distributor.reload();
+  await expect(distributor.getByText("Pertukaran disahkan")).toHaveCount(1);
+  await expect(distributor.getByText("Toko setuju")).toHaveCount(2);
+  await check(distributor, "riwayat");
+
+  await tokoA.goto("/riwayat");
+  await expect(tokoA.getByText("Pertukaran disahkan")).toBeVisible();
+  await expect(tokoA.locator("main")).not.toContainText(/PO-C|Toko C|PO-B|Toko B/);
+  await check(tokoA, "hp-riwayat");
+  await tokoB.goto("/riwayat");
+  await expect(tokoB.getByText("Tidak berlaku lagi")).toBeVisible();
+  await expect(tokoB.getByText("Sudah disahkan")).toHaveCount(0);
+});
+
+test("penolakan menghentikan usulan tanpa mengubah jadwal", async ({ browser }) => {
+  const distributor = await person(browser, "distributor", PHONE);
+  await draftFromQueue(distributor);
+  await distributor.getByRole("button", { name: "Kirim ke kedua toko" }).click();
+  await check(distributor, "hp-usulan-distributor");
+  const tokoB = await person(browser, "toko_b", PHONE);
+  await tokoB.getByRole("link", { name: /Jawab usulan/ }).click();
+  await tokoB.getByRole("button", { name: "Tolak", exact: true }).click();
+  await tokoB.getByRole("button", { name: "Kembali" }).click();
+  await tokoB.getByRole("button", { name: "Tolak", exact: true }).click();
+  await tokoB.getByRole("button", { name: "Ya, tolak" }).click();
+  await expect(tokoB.getByText("Anda sudah menjawab: Menolak")).toBeVisible();
+  await expect(distributor.getByText("Salah satu toko menolak.")).toBeVisible({ timeout: 15_000 });
+  const orders = await (await distributor.request.get("/api/v1/orders")).json();
+  expect(orders.items.map((o: { revision: number }) => o.revision)).toEqual([1, 1, 1]);
+});
+
+test("pengesahan yang jawabannya hilang di jaringan tidak terjadi dua kali", async ({ browser }) => {
+  const distributor = await person(browser, "distributor");
+  await draftFromQueue(distributor);
+  await distributor.getByRole("button", { name: "Kirim ke kedua toko" }).click();
+  await expect(distributor.getByText("Menunggu keputusan toko")).toBeVisible();
+  const id = new URL(distributor.url()).pathname.split("/").pop();
+  for (const name of ["toko_a", "toko_b"]) {
+    const context = await browser.newContext();
+    const send = await apiUser(context.request, name);
+    await send(`/proposals/${id}/decisions`, { revision: 1, choice: "APPROVE" });
+  }
+  await distributor.goto(`/pengesahan/${id}`);
+  const keys: string[] = [];
+  await distributor.route("**/commit", async (route) => {
+    keys.push(route.request().headers()["idempotency-key"]);
+    if (keys.length === 1) return route.abort(); // tidak pernah sampai ke server
+    await route.fetch(); // server memproses, jawabannya hilang
+    await route.abort();
+  });
+  await distributor.getByRole("button", { name: "Sahkan pertukaran" }).click();
+  await expect(distributor.getByText("Hasilnya belum pasti.")).toBeVisible();
+  await distributor.getByRole("button", { name: "Sahkan pertukaran" }).click();
+  await expect(distributor.getByRole("heading", { name: "Jadwal resmi sekarang" })).toBeVisible();
+  expect(keys).toHaveLength(2);
+  expect(keys[1]).toBe(keys[0]);
+  const orders = await (await distributor.request.get("/api/v1/orders")).json();
+  const revisions = Object.fromEntries(orders.items.map((o: { id: string; revision: number }) => [o.id, o.revision]));
+  expect(revisions).toEqual({ "PO-A": 2, "PO-B": 2, "PO-C": 1 });
+});
+
+test("analisis menunggu data stok lama lalu menunjuk penggantinya", async ({ browser }) => {
+  const tokoA = await (await browser.newContext()).request;
+  const sendA = await apiUser(tokoA, "toko_a");
+  await sendA("/stocks", stock(4, 25));
+  const distributor = await person(browser, "distributor");
+  await distributor.getByRole("button", { name: "Cari jadwal aman untuk pesanan PO-A" }).click();
+  await expect(distributor.getByText("Menunggu data")).toBeVisible({ timeout: 20_000 });
+  await expect(distributor.getByText("Toko A: Data stok berumur lebih dari 24 jam.")).toBeVisible();
+  const toko = await person(browser, "toko_a", PHONE);
+  await toko.goto("/kondisi-toko");
+  await expect(toko.getByText("Perlu diperbarui", { exact: true })).toBeVisible();
+  await sendA("/stocks", stock(4));
+  await distributor.getByRole("link", { name: "Buka analisis terbaru" }).click({ timeout: 15_000 });
+  await expect(distributor.getByText("Menunggu data")).toHaveCount(0);
+});
+
+test("kesediaan toko dan pembuatan slot serta pesanan", async ({ browser }) => {
+  const toko = await person(browser, "toko_a", PHONE);
+  await toko.goto("/kondisi-toko");
+  await toko.getByLabel("Saya bersedia jadwal pesanan ini ditukar").click();
+  await expect(toko.getByText("Status kesediaan: Belum bersedia")).toBeVisible();
+
+  const distributor = await person(browser, "distributor");
+  await distributor.getByText("Tambah slot dan pesanan").click();
+  await distributor.getByLabel("Kode rute").fill("RUTE-KUPANG");
+  await distributor.getByLabel("Layanan").fill("REGULER");
+  await distributor.getByLabel("Tanggal tiba").fill("2099-01-05");
+  await distributor.getByLabel(/Batas perubahan/).fill("2099-01-08T10:00");
+  await distributor.getByLabel("Biaya kirim (Rp)").fill("150000");
+  await distributor.getByRole("button", { name: "Buat slot" }).click();
+  await expect(distributor.getByText("Batas perubahan tidak boleh setelah tanggal tiba.")).toBeVisible();
+  await distributor.getByLabel(/Batas perubahan/).fill("2099-01-04T10:00");
+  await distributor.getByRole("button", { name: "Buat slot" }).click();
+  await expect(distributor.getByText("Berhasil: Slot dibuat.")).toBeVisible();
+  await distributor.getByRole("combobox", { name: "Toko" }).selectOption({ label: "Toko A" });
+  await distributor.getByLabel("Kode produk (SKU)").fill("SKU-BARU");
+  await distributor.getByLabel("Jumlah").fill("5");
+  await distributor.getByLabel("Satuan").fill("dus");
+  await distributor.getByLabel("Terima paling awal").fill("2099-01-01");
+  await distributor.getByLabel("Terima paling lambat").fill("2099-01-07");
+  await distributor.getByRole("button", { name: "Buat pesanan" }).click();
+  await expect(distributor.getByText("Berhasil: Pesanan dibuat.")).toBeVisible();
+  await expect(distributor.getByRole("heading", { name: "Toko A · 5 dus" })).toBeVisible();
+  await check(distributor, "antrean-form");
+});

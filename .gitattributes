@@ -1,0 +1,2 @@
+# Skrip shell harus LF agar jalan di Linux, container, dan Git Bash.
+*.sh text eol=lf

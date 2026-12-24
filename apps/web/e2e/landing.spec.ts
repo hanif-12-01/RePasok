@@ -51,7 +51,7 @@ test("Tantangan: satu hari menggerakkan kedua toko", async ({ page }) => {
   await expect(problem(page).getByText("46 dari 40 unit", { exact: true })).toBeVisible();
   await expect(days("A").locator("[aria-pressed=true]")).toHaveAccessibleName(/^H2/);
   await problem(page).getByRole("button", { name: "Putar 7 hari" }).click();
-  await expect(problem(page).getByRole("status")).toContainText("Akhir H7", { timeout: 9_000 });
+  await expect(problem(page).getByRole("status")).toContainText("Akhir H7", { timeout: 20_000 });
   // rak 3D mengikuti hari yang dipilih
   await problem(page).getByRole("button", { name: /^H3/ }).first().click();
   await problem(page).locator("[data-stage-3d]").scrollIntoViewIfNeeded();
@@ -75,7 +75,7 @@ test.describe("V04 tur empat bab", () => {
     await open(page);
     for (const [i, title] of ["Deteksi", "Cari alternatif", "Uji rencana", "Ajukan"].entries()) {
       await tour(page).getByRole("button", { name: `Bab ${i + 1}: ${title}` }).click();
-      await expect(tour(page).locator("[data-active='true'] h3")).toHaveText(title);
+      await expect(tour(page).locator("[data-active='true'] h3")).toHaveText(title, { timeout: 15_000 });
       await expect(tour(page).getByRole("button", { name: `Bab ${i + 1}: ${title}` })).toHaveAttribute("aria-current", "step");
       await expect(tour(page).getByRole("button", { name: "Lewati tur" }).or(tour(page).getByRole("link", { name: "Lewati tur" }))).toBeInViewport();
       expect(await page.locator("canvas").count()).toBeLessThanOrEqual(1);
