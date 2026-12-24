@@ -1,7 +1,7 @@
 # Rencana Landing V3
 
 Tanggal audit: 24 Desember 2026. Acuan: `RePasok_Master_Prompt_Landing_V3.md`.
-Status: rencana disetujui; B1 dan B2 selesai dibuat dan diuji (bagian 9 dan 10). B3 dan seterusnya belum dikerjakan.
+Status: B1 sampai E selesai dibuat dan diuji (bagian 9 sampai 11). Bagian 1–8 adalah rencana awal, disimpan sebagai catatan.
 
 Wireframe: [desktop](../apps/web/assets-src/v3-wireframe/wireframe-desktop.png) · [ponsel](../apps/web/assets-src/v3-wireframe/wireframe-mobile.png).
 Gambar 3D di wireframe masih render diam (EEVEE); kontrolnya belum berfungsi.
@@ -138,6 +138,74 @@ Perilaku yang perlu diketahui tim:
 
 - Ponsel, mode hemat data, dan perangkat bermemori kecil mulai dari `Tampilan ringan`; 3D dinyalakan lewat tombol.
 - `Reset tampilan` juga mengembalikan mode ke `Kondisi awal` dan pilihan ke Toko A.
-- Menu `Kendali AI` sementara menuju bagian `#teknologi` sampai tahap D.
-- Header belum menandai bagian yang sedang dibuka (diminta brief 5.1); dikerjakan bersama bagian lain halaman.
-- `Masuk segera` dihapus dari header, tetapi masih ada di footer sampai bagian penutup dikerjakan.
+
+## 11. Hasil B3, C, D, dan E (seluruh halaman `/`, 24 Desember 2026)
+
+Rekaman alur (61 detik): [walkthrough.mp4](landing-v3/walkthrough.mp4).
+Gambar: [hero desktop](landing-v3/hero-desktop.webp) · [hero ponsel](landing-v3/hero-ponsel.webp) · [lab, jadwal awal](landing-v3/lab-awal.webp) · [lab, usulan](landing-v3/lab-usulan.webp) · [usulan batal](landing-v3/stale.webp) · [analisis ulang](landing-v3/replan.webp).
+
+### Isi
+
+| Bagian | Berkas utama |
+| --- | --- |
+| Tantangan | `ProblemNarrative.tsx` |
+| Cara kerja (4 bab) | `GuidedSupplyTour.tsx` |
+| Schedule Lab | `ScheduleLab.tsx`, `StockChart.tsx`, `WeekStrip.tsx` |
+| Kendali AI dan persetujuan | `Trace.tsx`, `DecisionDemo.tsx`, aturan di `src/lib/decision.ts` |
+| Panggung 3D bersama | `NetworkStage.tsx`, `NetworkScene.tsx`, `useStage.ts` |
+
+Setiap bagian memakai model yang sama, dan hanya panggung yang paling terlihat yang memegang kanvas WebGL.
+Persetujuan hanya hidup di memori halaman: tidak ada API, Gemini, atau penyimpanan yang dipanggil.
+
+### Tes
+
+38 lulus, 1 dilewati (`smoke.spec.ts`, alur aplikasi tiga pihak yang belum ada), di Edge terhadap build produksi.
+Uji fixture simulator `apps/api/tests/unit/test_landing_data.py` juga lulus.
+
+```powershell
+cd apps/web; npm run build; npx next start -p 3100
+```
+
+```powershell
+cd apps/web; $env:PLAYWRIGHT_CHANNEL = "msedge"; $env:PLAYWRIGHT_BASE_URL = "http://localhost:3100"; npm run test:e2e
+```
+
+| Uji | Hasil |
+| --- | --- |
+| V01–V03, V12 | lulus (`hero.spec.ts`), termasuk hemat data dan memori kecil yang mulai dari `Tampilan ringan` |
+| V04 | bab lewat tombol dan guliran, satu kanvas, `Lewati tur` |
+| V05, V06 | H1–H7 dan dua jadwal sinkron di kalender, rak, dan grafik; 12 → 0, 6 → 0, 4/4 sama dengan fixture |
+| V07–V11 | satu persetujuan tidak cukup; B naik ke 5 membatalkan A–B; A–C butuh persetujuan baru; tolak tidak mengubah apa pun |
+| V13 | alur persetujuan lengkap dengan papan ketik; gerak dikurangi; 1440, 1366, 768, 390, dan 320 px tanpa gulir mendatar |
+| V14 | tidak berlaku: belum ada suara, jadi tidak ada tombolnya |
+| V15, V16 | tidak ada panggilan ke luar atau selain GET, tautan punya tujuan, konsol bersih; tidak ada klaim dampak nyata |
+
+`decision.spec.ts` menelusuri semua keadaan yang bisa dicapai: pengesahan hanya terjadi dari `Siap disahkan` dengan dua persetujuan.
+
+### Performa
+
+Build produksi di laptop Intel Iris Xe, server lokal, satu kali ukur per profil. Unduhan dihitung dari data yang diterima peramban.
+
+| Profil | LCP | CLS seluruh halaman | Interaksi terlama | Unduhan awal / seluruh halaman |
+| --- | --- | --- | --- | --- |
+| Desktop 1440 | 0,5 dtk | 0,03 | 56 ms | 924 / 1.012 KB (termasuk 3D) |
+| Ponsel 390 (emulasi) | 0,2 dtk | 0,01 | 40 ms | 260 / 348 KB |
+| Ponsel 390, CPU 4x lebih lambat, 1,6 Mbps | 1,6 dtk | 0,01 | 88 ms | 260 / 348 KB |
+
+Kontras teks diperiksa dengan skrip pada setiap tahap demo di 1440 dan 390 px: tidak ada yang di bawah AA. Teks di atas gambar tidak ikut terukur.
+
+### Belum diuji atau belum ada
+
+- Ponsel fisik, Safari, Firefox, dan pembaca layar.
+- Uji pemahaman oleh 2–3 orang yang belum mengenal RePasok (brief bagian 11).
+- Suara dan klip sinematik (P1) tidak dibuat.
+- Kardus di adegan 3D kira-kira sebanding dengan stok; angka di layar yang menjadi acuan.
+- Aplikasi operasional masih kerangka, jadi halaman tidak menawarkan `Masuk`.
+
+### Urutan demo untuk juri
+
+1. `Coba simulasi` di hero, atau menu `Simulasi` untuk membandingkan dulu.
+2. Di Simulasi: `Jadwal awal` → H3 (rak A kosong) → `Usulan RePasok` (rak A 20 unit) → `Putar 7 hari`.
+3. Di Kendali AI: `Cari jadwal aman` → `Terbitkan usulan` → `Setujui sebagai Toko A` → `Kebutuhan Toko B naik (2 → 5)`.
+4. Usulan A–B batal. `Lihat hasil analisis ulang` → draf A–C.
+5. Di bagian persetujuan: terbitkan → `Toko A: setuju` → `Toko C: setuju` → `Distributor: sahkan pertukaran`.

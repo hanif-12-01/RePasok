@@ -1,47 +1,55 @@
-import styles from "@/app/landing.module.css";
+import { DAYS } from "@/lib/landing";
+import styles from "./week.module.css";
 
-const DAYS = [1, 2, 3, 4, 5, 6, 7];
-
-export interface StripRow {
+export type WeekRow = {
   label: string;
-  arrival: number;
-  /** Tanggal usulan yang belum disahkan. */
-  proposed?: number;
-}
+  day: number;
+  /** Jadwal awal, bila `day` berbeda darinya. */
+  was?: number;
+  /** Usulan yang belum disahkan: garis luar, bukan terisi. */
+  draft?: boolean;
+};
 
-/** Kalender tujuh hari: kapan kiriman tiap toko tiba. */
-export function WeekStrip({ label, rows }: { label: string; rows: StripRow[] }) {
+/** Kalender tujuh hari. Penanda hari tiba bergeser saat jadwalnya berubah. */
+export function WeekStrip({ label, rows, active }: { label: string; rows: WeekRow[]; active?: number }) {
   return (
-    <div className={styles.week} role="table" aria-label={label}>
-      <div role="row" className={styles.weekRow}>
-        <span role="columnheader" className={styles.srOnly}>
-          Toko
-        </span>
-        <span aria-hidden="true" />
-        {DAYS.map((d) => (
-          <span key={d} role="columnheader" className={styles.weekHead}>
-            H{d}
-          </span>
-        ))}
-      </div>
-      {rows.map((row) => (
-        <div key={row.label} role="row" className={styles.weekRow}>
-          <span role="rowheader">{row.label}</span>
-          {DAYS.map((d) => {
-            const isArrival = d === row.arrival;
-            const isProposed = d === row.proposed && !isArrival;
-            return (
-              <span
-                key={d}
-                role="cell"
-                className={isArrival ? styles.dayArrive : isProposed ? styles.dayProposed : styles.day}
-              >
-                {isArrival ? "Tiba" : isProposed ? "Usul" : ""}
-              </span>
-            );
-          })}
+    <div className={styles.week}>
+      <div className={styles.row} aria-hidden="true">
+        <span />
+        <div className={styles.track}>
+          {DAYS.map((d) => (
+            <span key={d} className={styles.head} data-active={d === active}>
+              H{d}
+            </span>
+          ))}
         </div>
-      ))}
+      </div>
+      <ul aria-label={label}>
+        {rows.map((row) => (
+          <li key={row.label} className={styles.row}>
+            <span className={styles.label}>{row.label}</span>
+            <div className={styles.track}>
+              {DAYS.map((d) => (
+                <i key={d} data-active={d === active} style={{ gridColumn: d }} aria-hidden="true" />
+              ))}
+              {row.was !== undefined && row.was !== row.day && (
+                <span className={styles.origin} style={{ gridColumn: row.was }} aria-hidden="true">
+                  semula
+                </span>
+              )}
+              <span
+                className={styles.chip}
+                data-draft={Boolean(row.draft)}
+                style={{ transform: `translateX(${(row.day - 1) * 100}%)` }}
+              >
+                <b>
+                  {row.draft ? "Usul" : "Tiba"} H{row.day}
+                </b>
+              </span>
+            </div>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 # Storyboard landing page
 
-Status 24 Desember 2026: **frame diam sudah dibuat, animasi belum, menunggu persetujuan tim.**
+Status 24 Desember 2026: **digantikan oleh halaman interaktif.** Keadaan terbaru, tes, dan batasannya ada di [landing-v3-rencana.md bagian 11](landing-v3-rencana.md). Frame di bawah disimpan sebagai catatan perancangan dan tidak dipakai halaman.
 Lembar bergambar: [`apps/web/assets-src/storyboard/storyboard.png`](../apps/web/assets-src/storyboard/storyboard.png).
 
 Acuan: creative brief bagian 5. Rentang waktu hanya menunjukkan urutan; pengunjung bebas menggulir, melewati, dan kembali.

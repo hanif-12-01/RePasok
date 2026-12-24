@@ -1,36 +1,38 @@
 import type { CSSProperties, Ref } from "react";
 
-import styles from "./hero.module.css";
-import { NODES, arrival, type Mode, type NodeId } from "./network";
+import { NODES, type Chip, type NodeId } from "./network";
+import styles from "./stage.module.css";
 
 type Props = {
   id: NodeId;
-  mode: Mode;
-  selected: boolean;
-  onSelect: (id: NodeId) => void;
+  chip?: Chip;
+  selected?: boolean;
+  /** Tanpa ini label hanya keterangan, bukan tombol. */
+  onSelect?: (id: NodeId) => void;
   style?: CSSProperties;
-  ref?: Ref<HTMLButtonElement>;
+  ref?: Ref<HTMLElement>;
 };
 
-/** Label titik pilih di atas poster maupun model 3D. */
-export function Pin({ id, mode, selected, onSelect, style, ref }: Props) {
-  const days = arrival(id, mode);
-  return (
-    <button
-      ref={ref}
-      type="button"
-      className={styles.pin}
-      data-tone={NODES[id].risk ? "risk" : "safe"}
-      aria-pressed={selected}
-      style={style}
-      onClick={() => onSelect(id)}
-    >
+/** Label titik di atas poster maupun model 3D. */
+export function Pin({ id, chip, selected, onSelect, style, ref }: Props) {
+  const common = { className: styles.pin, "data-tone": NODES[id].risk ? "risk" : "safe", "data-node": id, style };
+  const content = (
+    <>
       {NODES[id].label}
-      {days && (
-        <span className={styles.day} data-moved={Boolean(days.was)}>
-          {days.was && <s>H{days.was}</s>}H{days.day}
+      {chip && (
+        <span className={styles.day} data-moved={Boolean(chip.was)}>
+          {chip.was && <s>H{chip.was}</s>}H{chip.day}
         </span>
       )}
+    </>
+  );
+  return onSelect ? (
+    <button {...common} ref={ref as Ref<HTMLButtonElement>} type="button" aria-pressed={selected} onClick={() => onSelect(id)}>
+      {content}
     </button>
+  ) : (
+    <span {...common} ref={ref}>
+      {content}
+    </span>
   );
 }

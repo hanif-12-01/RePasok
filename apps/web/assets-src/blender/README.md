@@ -10,18 +10,17 @@ $blender = "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe"
 $scratch = "$env:TEMP\repasok-render"
 
 & $blender --background --factory-startup --python apps/web/assets-src/blender/render.py -- --out $scratch
-python apps/web/assets-src/blender/post.py --in $scratch --out apps/web/public/landing --preview
+python apps/web/assets-src/blender/post.py --in $scratch --out $scratch/webp --preview
 ```
 
 Draft pass: add `--scale 0.5 --samples 24`. One shot only: `--shot store-a-low`
 (names: `hero-desktop`, `hero-mobile`, `store-a-low`, `store-b-stocked`).
-Do not run `post.py` into `public/landing` from a draft pass.
-The page now uses only the two `store-*` images; the hero comes from `network.py` below. A full pass writes
-`hero-*.webp` and `anchors.json` again, so delete them from `public/landing` or render one `--shot`.
+**Not used by the page any more:** every image and model on the page comes from `network.py` below. Write a pass to a
+scratch folder instead of `public/landing`.
 A full pass runs on CPU and takes a few minutes per hero image. `--anchors-only` recomputes the label
 points without rendering (same `--out`, then run `post.py`).
 
-## Outputs (`apps/web/public/landing/`)
+## Outputs
 
 | File | Size | Content |
 |---|---|---|
@@ -47,6 +46,10 @@ Model interaktif dan posternya berasal dari satu skrip, jadi keduanya selalu coc
 & $blender --background --factory-startup --python apps/web/assets-src/blender/network.py -- --still $scratch
 ```
 
-`--still` menulis `stage-desktop.png`, `stage-mobile.png`, dan titik label `.json`. Simpan PNG sebagai
-`public/landing/v3/poster-{desktop,mobile}.webp` dan gabungkan titiknya ke `posters.json`.
+`--still` menulis `stage-desktop.png`, `stage-mobile.png`, `closing.png`, dan titik label `.json`. Simpan PNG sebagai
+`public/landing/v3/poster-{desktop,mobile}.webp` dan `closing.webp` (kualitas 86), lalu gabungkan titiknya ke
+`posters.json` (`x`, `y` = titik label; `cx`, `cy` = titik tengah untuk zoom poster).
+
+Isi GLB yang dipakai kode: `STOCK_A/B/C` membawa daftar posisi kardus (`slots`) dan jumlah tampilan hero (`base`),
+`CARTON` adalah satu kardus yang digandakan di peramban, `VAN` punya anak `WHEEL_F` dan `WHEEL_R`.
 Kamera poster harus sama dengan `VIEWS` di `src/components/landing/network.ts`.

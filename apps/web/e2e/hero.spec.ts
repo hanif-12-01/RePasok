@@ -13,7 +13,7 @@ async function open(page: Page) {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => {
-    if (message.type() === "error" && !message.location().url.endsWith("favicon.ico")) errors.push(message.text());
+    if (message.type() === "error") errors.push(message.text());
   });
   await page.goto("/");
   return errors;
@@ -195,6 +195,18 @@ test.describe("V02 model 3D benar-benar bisa dijelajahi", () => {
     await ready(page);
     expect(await page.locator("canvas").count()).toBe(1);
   });
+});
+
+test("mode hemat data dan memori kecil memulai dari tampilan ringan", async ({ page, context }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, "connection", { value: { saveData: true } }));
+  await open(page);
+  await expect(button(page, "Aktifkan 3D")).toBeVisible();
+  await expect(page.locator("canvas")).toHaveCount(0);
+  const small = await context.newPage();
+  await small.addInitScript(() => Object.defineProperty(navigator, "deviceMemory", { value: 2 }));
+  await open(small);
+  await expect(button(small, "Aktifkan 3D")).toBeVisible();
+  await expect(small.locator("canvas")).toHaveCount(0);
 });
 
 test("V03 ganti jadwal: tanggal A dan B bertukar, tetap belum disetujui, kendaraan diam", async ({ page }) => {

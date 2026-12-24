@@ -1,12 +1,24 @@
 /* Header dan hero gelap. Selektor dibuat dua tingkat agar menang atas `.page a`, `.page p`, dst. */
 
 .header {
+  --paper: #102923;
+  --ink: #f6f7ef;
+  --mark: #b8ed90;
+  --line: rgba(246, 247, 239, 0.1);
   position: sticky;
   top: 0;
   z-index: 10;
-  background: #102923;
-  color: #f6f7ef;
-  border-bottom: 1px solid rgba(246, 247, 239, 0.1);
+  background: var(--paper);
+  color: var(--ink);
+  border-bottom: 1px solid var(--line);
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+.header[data-tone="light"] {
+  --paper: #f5f4ec;
+  --ink: #16362c;
+  --mark: #187d59;
+  --line: #d8ded4;
 }
 
 .bar {
@@ -20,12 +32,11 @@
   padding: 0 clamp(20px, 4.5vw, 72px);
 }
 
-.header .brand {
+.brand {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
   margin-right: auto;
-  color: #f6f7ef;
   font-size: 23px;
   font-weight: 800;
   letter-spacing: -0.03em;
@@ -38,16 +49,22 @@
   margin-right: 18px;
 }
 
-.header .nav a {
+.nav a {
   padding: 12px 0;
-  color: rgba(246, 247, 239, 0.8);
   font-size: 14.5px;
   font-weight: 500;
   text-decoration: none;
+  box-shadow: inset 0 0 0 0 var(--mark);
 }
 
-.header .nav a:hover {
-  color: #f6f7ef;
+.nav a:hover {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+
+.nav a[aria-current] {
+  font-weight: 700;
+  box-shadow: inset 0 -3px 0 0 var(--mark);
 }
 
 .header .cta {
@@ -62,6 +79,11 @@
   font-weight: 700;
   white-space: nowrap;
   text-decoration: none;
+}
+
+.header[data-tone="light"] .cta {
+  background: #16362c;
+  color: #f6f7ef;
 }
 
 .menu {
@@ -90,21 +112,24 @@
   left: 0;
   display: grid;
   padding: 6px 20px 14px;
-  border-bottom: 1px solid rgba(246, 247, 239, 0.14);
-  background: #102923;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
 }
 
-.header .menu nav a {
+.menu nav a {
   padding: 12px 0;
-  color: #f6f7ef;
   font-weight: 600;
   text-decoration: none;
+}
+
+.menu nav a[aria-current] {
+  color: var(--mark);
 }
 
 /* ---------- hero ---------- */
 
 .band {
-  overflow-x: clip;
+  overflow: clip;
   background: #102923;
   color: #f6f7ef;
   line-height: 1.5;
@@ -173,7 +198,10 @@
   color: #102923;
 }
 
-.header :is(a, summary):focus-visible,
+.header :is(a, summary):focus-visible {
+  outline-color: var(--mark);
+}
+
 .band :is(a, button):focus-visible {
   outline: 3px solid #b8ed90;
   outline-offset: 2px;
@@ -195,159 +223,6 @@
 .stage {
   grid-area: stage;
   position: relative;
-  aspect-ratio: 4 / 3;
-  isolation: isolate;
-}
-
-.stage::before {
-  content: "";
-  position: absolute;
-  inset: 6% 0 2%;
-  z-index: -1;
-  background: radial-gradient(closest-side, #21483c 0%, #183a31 45%, rgba(16, 41, 35, 0) 100%);
-}
-
-.light,
-.stage .poster,
-.stage .poster img,
-.routes,
-.canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.light {
-  transition: opacity 0.35s ease, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.light[data-hidden="true"] {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-}
-
-.routes {
-  overflow: visible;
-  fill: none;
-  stroke: #b8ed90;
-  stroke-width: 3;
-  stroke-dasharray: 9 7;
-  animation: flow 1.2s linear infinite;
-  pointer-events: none;
-}
-
-.routes[data-paused="true"] {
-  animation-play-state: paused;
-}
-
-@keyframes flow {
-  to {
-    stroke-dashoffset: -16;
-  }
-}
-
-.live {
-  position: absolute;
-  inset: -6% -12%;
-  opacity: 0;
-  transition: opacity 0.35s ease;
-}
-
-.live[data-ready="true"] {
-  opacity: 1;
-}
-
-/* saat difokuskan model diperbesar: haluskan tepi agar tidak terpotong tajam */
-.live[data-focused="true"] canvas {
-  mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
-}
-
-.canvas {
-  cursor: grab;
-  touch-action: pan-y pinch-zoom;
-  user-select: none;
-}
-
-.canvas:active {
-  cursor: grabbing;
-}
-
-.canvas canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.pin {
-  position: absolute;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 34px;
-  padding: 0 6px 0 12px;
-  border: 0;
-  border-radius: 99px;
-  background: #f6f7ef;
-  color: #16362c;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  white-space: nowrap;
-  transform: translate(-50%, -100%);
-  cursor: pointer;
-}
-
-/* area sentuh 44 px tanpa memperbesar label */
-.pin::after {
-  content: "";
-  position: absolute;
-  inset: -5px 0;
-}
-
-.pin::before {
-  content: "";
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #187d59;
-}
-
-.pin[data-tone="risk"]::before {
-  background: #b96b22;
-}
-
-.pin[aria-pressed="true"] {
-  outline: 3px solid #b8ed90;
-  outline-offset: 2px;
-}
-
-.pin[aria-pressed="true"][data-tone="risk"] {
-  outline-color: #f5ba70;
-}
-
-.day {
-  padding: 1px 7px;
-  border-radius: 99px;
-  background: #e6eae2;
-  font-size: 0.85em;
-  font-variant-numeric: tabular-nums;
-}
-
-.day[data-moved="true"] {
-  background: #b8ed90;
-}
-
-.day s {
-  margin-right: 5px;
-  color: #52645c;
-}
-
-/* warehouse tidak punya hari: seimbangkan jarak kanannya */
-.pin:not(:has(.day)) {
-  padding-right: 14px;
 }
 
 /* ---------- kontrol ---------- */
@@ -406,21 +281,6 @@
 .band .segment button[aria-pressed="true"] {
   background: #f6f7ef;
   color: #16362c;
-}
-
-/* di atas panggung supaya muncul-hilangnya tidak menggeser tombol */
-.pending {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  z-index: 3;
-  padding: 4px 10px;
-  border-radius: 8px;
-  background: #f5ba70;
-  color: #102923;
-  font-size: 12px;
-  font-weight: 700;
-  white-space: nowrap;
 }
 
 .band .caption,
@@ -525,41 +385,7 @@
   }
 
   .stage {
-    aspect-ratio: 1170 / 960;
     margin: 0 -14px;
-  }
-
-  .live {
-    inset: -6% 0;
-  }
-
-  .pin {
-    min-height: 28px;
-    gap: 5px;
-    padding: 0 4px 0 8px;
-    font-size: 11px;
-  }
-
-  .pin::after {
-    inset: -8px -2px;
-  }
-
-  .pin::before {
-    width: 6px;
-    height: 6px;
-  }
-
-  .day {
-    padding: 0 5px;
-  }
-
-  .day s {
-    display: none;
-  }
-
-  .pending {
-    top: 0;
-    left: 20px;
   }
 
   .segment {
@@ -589,41 +415,15 @@
 }
 
 @media (max-width: 360px) {
-  .pin {
-    gap: 3px;
-    padding: 0 3px 0 6px;
-    font-size: 10px;
-  }
-
-  .pin:not(:has(.day)) {
-    padding-right: 8px;
-  }
-
-  .pin::before {
-    width: 5px;
-    height: 5px;
-  }
-
-  .day {
-    padding: 0 3px;
-  }
-
   .bar {
     gap: 8px;
   }
 
-  .header .brand {
+  .brand {
     font-size: 20px;
   }
 
   .header .cta {
     padding: 0 12px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .light,
-  .live {
-    transition: none;
   }
 }

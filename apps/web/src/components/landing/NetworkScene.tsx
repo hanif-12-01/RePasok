@@ -1,6 +1,7 @@
 "use client";
 
-// Panggung 3D hero. Merender hanya bila ada yang berubah: putar, fokus, ganti mode, atau gerak ringan.
+// Panggung 3D. Merender hanya bila ada yang berubah: putar, fokus, stok, jadwal, atau gerak ringan.
+// Hanya satu yang terpasang pada satu waktu (lihat useStage); modelnya dipakai bersama.
 import { useEffect, useImperativeHandle, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
@@ -10,34 +11,101 @@ import { LineGeometry } from "three/addons/lines/LineGeometry.js";
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 
 import { Pin } from "./Pin";
-import styles from "./hero.module.css";
-import { NODES, NODE_IDS, SWAPPED, VIEWS } from "./network";
-import type { Mode, NodeId, SceneHandle, SceneStatus, Variant } from "./network";
+import { NODES, NODE_IDS, VAN_ROUTE, VAN_START, VIEWS, cartons } from "./network";
+import type { Chips, NodeId, Pose, SceneHandle, SceneStatus, Stock, Trip, Variant } from "./network";
+import styles from "./stage.module.css";
 
 const LIMIT = 25; // derajat putar ke kiri/kanan dari sudut awal
 const SWAY = 3; // ayunan diam, derajat
-const ZOOM = { min: 0.9, max: 1.25, focus: 1.16 };
+const ZOOM = { min: 0.9, max: 1.25 }; // batas zoom yang dipilih pengguna
+const TRIP_MS = 2600;
+const SHOPS = ["A", "B", "C"] as const;
+const WHEEL_RADIUS = 0.33;
 const HALF_FILM = 18 / 135; // sensor 36 mm, lensa 135 mm: sama dengan kamera poster
 const LIME = 0xb8ed90;
 const AMBER = 0xf5ba70;
 
 type Props = {
   variant: Variant;
-  mode: Mode;
+  pose: Pose;
+  chips: Chips;
+  pins: NodeId[];
+  /** Toko yang alasnya disorot. */
+  marks: NodeId[];
+  /** Tujuan garis informasi jadwal dari gudang. */
+  routes: NodeId[];
+  /** Tanpa ini rak memakai isi bawaan hero. */
+  stock?: Stock;
+  trip: Trip;
+  onTripEnd?: () => void;
   paused: boolean;
-  selected: NodeId;
-  focused: boolean;
-  onSelect: (id: NodeId) => void;
+  selected?: NodeId;
+  onSelect?: (id: NodeId) => void;
   onStatus: (status: SceneStatus) => void;
-  handleRef: RefObject<SceneHandle | null>;
+  handleRef?: RefObject<SceneHandle | null>;
+  /** Putaran dan zoom pilihan pengguna, bertahan selama panggung lain sedang dipakai. */
+  memory: RefObject<{ turn: number; zoom: number }>;
 };
 
 type Api = SceneHandle & { sync: () => void };
+type Slot = [x: number, y: number, z: number, w: number, d: number, h: number, turn: number, shade: number];
+type Rack = { meshes: THREE.InstancedMesh[]; base: number; shelf: number; total: number };
+
+let shared: Promise<THREE.Group> | null = null;
+
+function loadModel(): Promise<THREE.Group> {
+  shared ??= (async () => {
+    const draco = new DRACOLoader();
+    try {
+      return (await new GLTFLoader().setDRACOLoader(draco).loadAsync("/landing/v3/network.glb")).scene;
+    } finally {
+      draco.dispose();
+    }
+  })().catch((error) => {
+    shared = null; // boleh dicoba lagi
+    throw error;
+  });
+  return shared;
+}
+
+/** Kardus tiap toko dari daftar di GLB, satu instanced mesh per material. */
+function buildRack(model: THREE.Object3D, id: NodeId): Rack {
+  const data = model.getObjectByName(`STOCK_${id}`)!.userData as { slots: string; base: number; shelf: number };
+  const slots = JSON.parse(data.slots) as Slot[];
+  const matrix = new THREE.Matrix4();
+  const turn = new THREE.Quaternion();
+  const up = new THREE.Vector3(0, 1, 0);
+  const tints = [new THREE.Color(1, 1, 1), new THREE.Color(0.9, 0.86, 0.82)];
+  const meshes: THREE.InstancedMesh[] = [];
+  model.getObjectByName("CARTON")!.traverse((part) => {
+    if (!(part instanceof THREE.Mesh)) return;
+    const mesh = new THREE.InstancedMesh(part.geometry, part.material, slots.length);
+    slots.forEach(([x, y, z, w, d, h, angle, shade], index) => {
+      // sumbu Blender (x, y, z) menjadi (x, z, -y)
+      matrix.compose(new THREE.Vector3(x, z, -y), turn.setFromAxisAngle(up, angle), new THREE.Vector3(w, h, d));
+      mesh.setMatrixAt(index, matrix);
+      mesh.setColorAt(index, tints[shade]);
+    });
+    mesh.castShadow = mesh.receiveShadow = true;
+    mesh.frustumCulled = false;
+    meshes.push(mesh);
+  });
+  return { meshes, base: data.base, shelf: data.shelf, total: slots.length };
+}
+
+function vanPath(): THREE.Path {
+  const path = new THREE.Path().moveTo(...VAN_START);
+  for (const { to, via } of VAN_ROUTE) {
+    if (via) path.quadraticCurveTo(...via, ...to);
+    else path.lineTo(...to);
+  }
+  return path;
+}
 
 export default function NetworkScene(props: Props) {
-  const { variant, mode, paused, selected, focused, onSelect, handleRef } = props;
+  const { variant, pose, chips, pins, marks, routes, stock, trip, paused, selected, onSelect, handleRef } = props;
   const hostRef = useRef<HTMLDivElement>(null);
-  const labelRefs = useRef<Partial<Record<NodeId, HTMLButtonElement>>>({});
+  const labelRefs = useRef<Partial<Record<NodeId, HTMLElement>>>({});
   const apiRef = useRef<Api | null>(null);
   const latest = useRef(props);
   latest.current = props;
@@ -50,7 +118,7 @@ export default function NetworkScene(props: Props) {
 
   useEffect(() => {
     apiRef.current?.sync();
-  }, [mode, paused, selected, focused]);
+  }, [pose, pins, marks, routes, stock, trip, paused]);
 
   useEffect(() => {
     const host = hostRef.current!;
@@ -89,12 +157,15 @@ export default function NetworkScene(props: Props) {
 
     const camera = new THREE.PerspectiveCamera(10, 1, 20, 300);
     const home = new THREE.Vector3(...view.target);
-    const current = { turn: 0, zoom: 1, target: home.clone() };
-    const goal = { turn: 0, zoom: 1, target: home.clone() };
+    const saved = latest.current.memory.current;
+    const current = { turn: saved.turn, zoom: 1, target: home.clone() };
+    const goal = { turn: saved.turn, zoom: 1, target: home.clone() };
     const anchors = new Map<NodeId, THREE.Vector3>();
-    const centres = new Map<NodeId, THREE.Vector3>();
     const pads = new Map<NodeId, THREE.Mesh>();
-    const routes: Line2[] = [];
+    const lines = new Map<NodeId, Line2>();
+    const racks = new Map<NodeId, Rack>();
+    const path = vanPath();
+    const wheels: THREE.Object3D[] = [];
     const corners: THREE.Vector3[] = [];
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     // Canvas lebih lebar daripada panggung supaya model yang difokuskan tidak terpotong,
@@ -103,7 +174,8 @@ export default function NetworkScene(props: Props) {
 
     let model: THREE.Object3D | null = null;
     let drag: { id: number; x: number; y: number; turn: number; moved: boolean } | null = null;
-    let userZoom = 1;
+    let poseTurn = 0;
+    let travelled = latest.current.trip === "arrived" ? 1 : 0; // 0 di dok, 1 di depan Toko A
     let swayTime = 0;
     let pulseTime = 0;
     let onScreen = true;
@@ -112,8 +184,9 @@ export default function NetworkScene(props: Props) {
     let disposed = false;
 
     const visible = () => onScreen && document.visibilityState === "visible";
-    const swaying = () => !latest.current.paused && !latest.current.focused && !drag && visible();
-    const pulsing = () => !latest.current.paused && latest.current.mode === "usulan" && visible();
+    const swaying = () => !latest.current.paused && !latest.current.pose.at && !drag && visible();
+    const pulsing = () => !latest.current.paused && latest.current.routes.length > 0 && visible();
+    const driving = () => latest.current.trip === "go" && travelled < 1 && model !== null && visible();
     const sway = () => SWAY * Math.sin((swayTime / 12000) * Math.PI * 2);
     const heading = () => THREE.MathUtils.clamp(current.turn + sway(), -LIMIT, LIMIT);
 
@@ -165,6 +238,19 @@ export default function NetworkScene(props: Props) {
       }
     }
 
+    /** Kendaraan menghadap arah jalan dan rodanya berputar sejauh jarak tempuh. */
+    function placeVan() {
+      const van = model?.getObjectByName("VAN");
+      if (!van) return;
+      const eased = travelled < 0.5 ? 2 * travelled ** 2 : 1 - (-2 * travelled + 2) ** 2 / 2;
+      const spot = path.getPointAt(eased);
+      const ahead = path.getTangentAt(eased);
+      van.position.set(spot.x, van.position.y, spot.y);
+      van.rotation.set(0, Math.atan2(-ahead.y, ahead.x), 0);
+      for (const wheel of wheels) wheel.rotation.z = -(eased * path.getLength()) / WHEEL_RADIUS;
+      renderer.shadowMap.needsUpdate = true;
+    }
+
     function draw(now: number) {
       frame = 0;
       const elapsed = Math.max(0, Math.min(now - last, 100));
@@ -173,7 +259,7 @@ export default function NetworkScene(props: Props) {
         Math.abs(goal.zoom - current.zoom) <= 0.001 &&
         current.target.distanceTo(goal.target) <= 0.01;
       // gerak diam cukup 30 fps supaya hemat baterai
-      if (settled && (swaying() || pulsing()) && elapsed < 30) return request();
+      if (settled && !driving() && (swaying() || pulsing()) && elapsed < 30) return request();
       last = now;
 
       // sekitar 750 ms sampai diam; langsung bila pengguna meminta gerak dikurangi
@@ -183,8 +269,12 @@ export default function NetworkScene(props: Props) {
       current.target.lerp(goal.target, step);
       if (swaying()) swayTime += elapsed;
       if (pulsing()) pulseTime += elapsed;
-      for (const route of routes) {
-        const material = route.material;
+      if (driving()) {
+        travelled = reduced.matches ? 1 : Math.min(1, travelled + elapsed / TRIP_MS);
+        placeVan();
+        if (travelled === 1) latest.current.onTripEnd?.();
+      }
+      for (const { material } of lines.values()) {
         material.dashOffset = -(pulseTime / 1200) * (material.dashSize + material.gapSize);
         material.opacity = 0.82 + 0.18 * Math.cos((pulseTime / 2400) * Math.PI * 2);
       }
@@ -195,11 +285,11 @@ export default function NetworkScene(props: Props) {
       host.dataset.turn = current.turn.toFixed(1);
       host.dataset.zoom = current.zoom.toFixed(2);
       host.dataset.heading = heading().toFixed(2);
-      host.dataset.routes = String(routes.filter((route) => route.visible).length);
+      host.dataset.routes = String([...lines.values()].filter((line) => line.visible).length);
       // dipakai tes: kendaraan tidak boleh berpindah hanya karena tampilan diganti
       const van = model?.getObjectByName("VAN")?.getWorldPosition(new THREE.Vector3());
       if (van) host.dataset.van = van.toArray().map((value) => value.toFixed(2)).join(" ");
-      if (!settled || swaying() || pulsing()) request();
+      if (!settled || swaying() || pulsing() || driving()) request();
     }
 
     function request() {
@@ -209,50 +299,69 @@ export default function NetworkScene(props: Props) {
     }
 
     function sync() {
-      const { selected: id, focused: on, mode: shown } = latest.current;
-      for (const [key, pad] of pads) pad.visible = key === id;
-      for (const route of routes) route.visible = shown === "usulan";
-      const centre = centres.get(id);
-      if (on && centre) {
-        goal.target.copy(home).lerp(centre, 0.6);
-        goal.zoom = Math.min(ZOOM.max, userZoom * ZOOM.focus);
-      } else {
-        goal.target.copy(home);
-        goal.zoom = userZoom;
+      const now = latest.current;
+      for (const [id, pad] of pads) pad.visible = now.marks.includes(id);
+      for (const [id, line] of lines) line.visible = now.routes.includes(id);
+
+      const drawn: string[] = [];
+      for (const [id, rack] of racks) {
+        const held = now.stock?.[id];
+        const count = held ? cartons(held.units, held.capacity, rack.shelf, rack.total) : rack.base;
+        drawn.push(`${id}:${count}`);
+        for (const mesh of rack.meshes) {
+          if (mesh.count !== count) renderer.shadowMap.needsUpdate = true;
+          mesh.count = count;
+        }
       }
+      host.dataset.cartons = drawn.join(" ");
+
+      if (now.trip !== "go" && travelled !== Number(now.trip === "arrived")) {
+        travelled = Number(now.trip === "arrived");
+        placeVan();
+      }
+
+      const { at, blend, zoom, turn = 0 } = now.pose;
+      if (turn !== poseTurn) {
+        goal.turn = turn; // ganti bab menggantikan putaran pengguna; reset kembali ke sudut bab
+        poseTurn = turn;
+      }
+      goal.target.copy(home);
+      if (at) goal.target.lerp(new THREE.Vector3(...NODES[at].centre), blend);
+      goal.zoom = Math.min(Math.max(ZOOM.max, zoom), saved.zoom * zoom);
+      saved.turn = goal.turn;
       request();
     }
 
     apiRef.current = {
       sync,
       rotate(degrees) {
-        goal.turn = THREE.MathUtils.clamp(goal.turn + degrees, -LIMIT, LIMIT);
+        saved.turn = goal.turn = THREE.MathUtils.clamp(goal.turn + degrees, -LIMIT, LIMIT);
         request();
       },
       zoom(amount) {
-        userZoom = THREE.MathUtils.clamp(userZoom + amount, ZOOM.min, ZOOM.max);
+        saved.zoom = THREE.MathUtils.clamp(saved.zoom + amount, ZOOM.min, ZOOM.max);
         sync();
       },
       reset() {
-        goal.turn = 0;
-        userZoom = 1;
+        goal.turn = poseTurn;
+        saved.zoom = 1;
         swayTime = 0;
         sync();
       },
     };
 
-    const draco = new DRACOLoader();
-    new GLTFLoader()
-      .setDRACOLoader(draco)
-      .loadAsync("/landing/v3/network.glb")
-      .then((gltf) => {
+    loadModel()
+      .then((loaded) => {
         if (disposed) return;
-        model = gltf.scene;
+        model = loaded;
         model.updateMatrixWorld(true);
         model.traverse((object) => {
           if (object instanceof THREE.Mesh) object.castShadow = object.receiveShadow = true;
         });
+        const carton = model.getObjectByName("CARTON");
+        if (carton) carton.visible = false;
         for (const child of model.children) {
+          if (child === carton) continue;
           const box = new THREE.Box3().setFromObject(child);
           if (box.isEmpty()) continue;
           for (const x of [box.min.x, box.max.x])
@@ -262,48 +371,54 @@ export default function NetworkScene(props: Props) {
         for (const id of NODE_IDS) {
           const node = NODES[id];
           const anchor = model.getObjectByName(node.anchor);
-          const group = model.getObjectByName(node.group);
-          if (!anchor || !group) throw new Error(`Node ${node.group} tidak ada di GLB`);
+          if (!anchor || !model.getObjectByName(node.group)) throw new Error(`Node ${node.group} tidak ada di GLB`);
           anchors.set(id, anchor.getWorldPosition(new THREE.Vector3()));
-          const centre = new THREE.Box3().setFromObject(group).getCenter(new THREE.Vector3());
-          centres.set(id, centre);
           const pad = new THREE.Mesh(
             new THREE.PlaneGeometry(...node.pad).rotateX(-Math.PI / 2),
             new THREE.MeshBasicMaterial({
               color: node.risk ? AMBER : LIME, transparent: true, opacity: 0.85, toneMapped: false,
             }),
           );
-          pad.position.set(centre.x, 0.012, centre.z);
+          pad.position.set(node.centre[0], 0.012, node.centre[2] + 0.12);
           scene.add(pad);
           pads.set(id, pad);
         }
-        // Alur informasi jadwal (bukan rute barang): busur dari gudang ke toko yang ditukar.
+        for (const id of SHOPS) {
+          const rack = buildRack(model, id);
+          model.getObjectByName(NODES[id].group)!.add(...rack.meshes);
+          racks.set(id, rack);
+        }
+        for (const name of ["WHEEL_F", "WHEEL_R"]) wheels.push(model.getObjectByName(name)!);
+        // Alur informasi jadwal (bukan rute barang): busur dari gudang ke toko.
         const origin = anchors.get("warehouse")!;
-        for (const id of SWAPPED) {
+        for (const id of SHOPS) {
           const end = anchors.get(id)!;
           const control = origin.clone().add(end).multiplyScalar(0.5);
           control.y += 4;
           const points = new THREE.QuadraticBezierCurve3(origin, control, end).getPoints(48);
-          const route = new Line2(
+          const line = new Line2(
             new LineGeometry().setPositions(points.flatMap((point) => [point.x, point.y, point.z])),
             new LineMaterial({
               color: LIME, linewidth: 3, dashed: true, dashSize: 0.55, gapSize: 0.4,
               transparent: true, depthTest: false, toneMapped: false,
             }),
           );
-          route.computeLineDistances();
-          route.renderOrder = 1;
-          scene.add(route);
-          routes.push(route);
+          line.computeLineDistances();
+          line.renderOrder = 1;
+          scene.add(line);
+          lines.set(id, line);
         }
-        renderer.shadowMap.needsUpdate = true;
+        placeVan();
         sync();
         current.zoom = goal.zoom;
+        current.turn = goal.turn;
         current.target.copy(goal.target);
         latest.current.onStatus("ready");
       })
-      .catch(() => {
-        if (!disposed) latest.current.onStatus("failed");
+      .catch((error) => {
+        if (disposed) return;
+        console.warn("Panggung 3D tidak dapat dimuat:", error);
+        latest.current.onStatus("failed");
       });
 
     const resize = new ResizeObserver(() => {
@@ -336,9 +451,10 @@ export default function NetworkScene(props: Props) {
     function up(event: PointerEvent) {
       if (!drag || event.pointerId !== drag.id) return;
       const clicked = !drag.moved;
+      saved.turn = goal.turn;
       drag = null;
       request();
-      if (!clicked || !model) return;
+      if (!clicked || !model || !latest.current.onSelect) return;
       const rect = host.getBoundingClientRect();
       const ray = new THREE.Raycaster();
       ray.setFromCamera(
@@ -381,31 +497,36 @@ export default function NetworkScene(props: Props) {
       host.removeEventListener("pointerup", up);
       host.removeEventListener("pointercancel", cancel);
       renderer.domElement.removeEventListener("webglcontextlost", lost);
+      for (const { meshes } of racks.values()) {
+        for (const mesh of meshes) mesh.removeFromParent().dispose();
+      }
+      // geometri model dipakai lagi oleh panggung berikutnya; dispose hanya melepas salinan di GPU ini
       scene.traverse((object) => {
         if (!(object instanceof THREE.Mesh)) return; // termasuk garis (Line2 turunan Mesh)
         object.geometry.dispose();
         for (const material of [object.material].flat()) material.dispose();
       });
       sun.shadow.map?.dispose();
-      draco.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       renderer.domElement.remove();
       apiRef.current = null;
+      latest.current.onStatus("loading");
     };
   }, [variant]);
 
   return (
     <div ref={hostRef} className={styles.canvas}>
-      {NODE_IDS.map((id) => (
+      {pins.map((id) => (
         <Pin
           key={id}
           id={id}
-          mode={mode}
+          chip={chips[id]}
           selected={selected === id}
           onSelect={onSelect}
-          ref={(element) => {
+          ref={(element: HTMLElement | null) => {
             if (element) labelRefs.current[id] = element;
+            else delete labelRefs.current[id];
           }}
           style={{ visibility: "hidden" }}
         />
