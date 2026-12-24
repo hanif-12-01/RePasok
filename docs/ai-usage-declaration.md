@@ -20,10 +20,10 @@ Beberapa agen Claude Code bekerja paralel atas arahan pengguna, dengan satu agen
 | --- | --- | --- |
 | API, autentikasi, skema | Endpoint sesi/stok/slot/toko/pesanan/analisis, model dan migrasi, hak role pekerja, seed demo, konfigurasi Docker | Tes unit dan integrasi |
 | Agen aplikasi | Pekerja, eksekutor 7 alat, adaptor Gemini, penyimpanan SQL | Tes unit (model tiruan) dan integrasi |
-| Antarmuka web | Layar masuk, Kondisi toko, Antrean pasokan, dan Analisis | Belum ada; tes Playwright masih placeholder yang di-`skip` |
+| Web | Klien API, tipe, dan konfigurasi (`apps/web/src/lib`). Layar masuk, Kondisi toko, Antrean, dan Analisis juga sempat dibuat, lalu dikeluarkan atas keputusan tim dan hanya disimpan di branch lokal `cadangan/ui-web` | Belum ada; tes Playwright masih placeholder yang di-`skip` |
 | Dokumentasi | Pembaruan README dan `docs/` | — |
 
-- **Hasil verifikasi:** `pytest` pada PostgreSQL 17: 163 lulus, 7 dilewati. Agen QA (Claude Code) kemudian meninjau kode, memperbaiki beberapa bug, dan menjalankan alur demo di peramban terhadap API lokal dengan model tiruan.
+- **Hasil verifikasi:** `pytest` pada PostgreSQL 17: 163 lulus, 7 dilewati. Agen QA (Claude Code) kemudian meninjau kode, memperbaiki beberapa bug, dan menjalankan alur demo di peramban terhadap API lokal dengan model tiruan, saat layar tersebut masih ada.
 - **Belum dibuat:** publikasi usulan, keputusan toko, dan pengesahan pertukaran.
 - **Kewajiban tim:** seluruh kode dan dokumen di atas **masih harus ditinjau**, dan anggota tim harus mampu menjelaskannya sebelum diklaim dalam pengumpulan lomba.
 

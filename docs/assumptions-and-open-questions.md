@@ -26,7 +26,7 @@ Sumber: **TukarGiliran / Draf Teknis 0.1** (hlm. 1, 3, 4, 7, 8, 10, 11, 13) sert
 
 ## B. Celah Teknis yang Masih Terbuka
 
-1. **Endpoint usulan** (publikasi, keputusan, pengesahan, riwayat) belum dibuat; layar terkait masih berupa keterangan "belum tersedia".
+1. **Endpoint usulan** (publikasi, keputusan, pengesahan, riwayat) belum dibuat. UI web belum dikerjakan; semua layar masih kerangka.
 2. **Pembersihan `holds` kedaluwarsa dan status `EXPIRED`** (hlm. 4 & 11)
    - Tentukan siapa yang menjalankannya: scheduler di `api`, stored function, atau izin terbatas pada pekerja.
 3. **Role database `api`** (hlm. 11)
@@ -40,7 +40,7 @@ Sumber: **TukarGiliran / Draf Teknis 0.1** (hlm. 1, 3, 4, 7, 8, 10, 11, 13) sert
 9. **Data demo cepat kedaluwarsa** — batas perubahan habis di akhir hari seed dan stok basi setelah 24 jam. Perlu strategi untuk demo dan akses juri.
 10. **Ketersediaan model** (hlm. 3 & 4)
     - Evaluasi `GEMINI_MODEL=gemini-3.6-flash` secara sengaja: keandalan, latensi terhadap batas 60 detik, dan uji lima redaksi.
-11. **Kesesuaian runtime** — verifikasi memakai Python 3.12 dan PostgreSQL 17; layanan `web` (Node.js 22, Next.js 16) belum diverifikasi berjalan bersama API.
+11. **Kesesuaian runtime** — verifikasi memakai Python 3.12 dan PostgreSQL 17; layanan `web` (Node.js 22, Next.js 16) belum diverifikasi berjalan di Compose.
 12. **Kebutuhan tampilan tanpa login & tenggat lomba** (hlm. 12 & 13)
     - Demo 90–180 detik (min. 720p, satu pengambilan); aplikasi dan pratinjau poster dapat diakses tanpa login hingga minimal 19 Januari 2027 23.59 WIB; unggah paling lambat 6 Januari 2027 23.59 WIB (target internal 18.00 WIB). Selaraskan "tanpa login" dengan aturan sesi dan pemisahan data toko.
 13. **Kasus uji acuan** (hlm. 10) — fixture stok hanya menguji proyeksi dan kelas hasil. Matriks integrasi pengesahan (7 kasus) masih di-`skip`.

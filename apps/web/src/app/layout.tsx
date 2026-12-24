@@ -3,8 +3,9 @@ import type { ReactNode } from "react";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "RePasok",
-  description: "Tukar tanggal kirim dua toko dengan aman.",
+  title: "RePasok — Setup Awal",
+  description:
+    "Kerangka awal aplikasi web RePasok (sebelumnya TukarGiliran) berdasarkan Draf Teknis 0.1.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

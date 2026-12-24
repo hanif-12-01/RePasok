@@ -8,10 +8,10 @@ Repositori target: `https://github.com/hanif-12-01/RePasok`
 
 > **Status per 24 Desember 2026: fondasi MVP — alur pertukaran belum utuh**
 >
-> - **Ada:** autentikasi, stok, slot, toko, pesanan, antrean analisis, simulasi 7 hari, pekerja agen yang menghasilkan draf usulan, serta layar web untuk masuk, Kondisi toko, Antrean, dan Analisis.
+> - **Ada:** autentikasi, stok, slot, toko, pesanan, antrean analisis, simulasi 7 hari, pekerja agen yang menghasilkan draf usulan, serta klien API dan tipe untuk web.
+> - **UI belum dikerjakan:** layar di `apps/web` masih kerangka; desain dan isinya dibuat tim.
 > - **Terverifikasi:** `pytest` pada PostgreSQL 17 — **163 lulus, 7 dilewati**. Di Docker Compose: build, database, migrasi, seed, dan `api`.
 > - **Belum dibuat:** publikasi usulan, keputusan toko, pengesahan pertukaran, dan riwayat (endpoint `/api/v1/proposals/*` mengembalikan `501`).
-> - **Diuji di peramban:** alur demo (analisis, data berubah, draf ulang) terhadap API lokal dengan model **tiruan**.
 > - **Belum diuji:** layanan Compose `web` dan `worker` jangka panjang, perangkat fisik, dan **belum ada evaluasi Gemini langsung yang disengaja**.
 
 ## Tujuan Produk (Versi Pertama)
@@ -40,8 +40,8 @@ Mengikuti tata letak pada Draf Teknis 0.1 (hlm. 3 dan 11):
     │   ├── migrations/          # Alembic 0001 dan 0002
     │   └── tests/               # pytest: unit dan integrasi PostgreSQL
     └── web/                     # Next.js 16, TypeScript, Node.js 22
-        ├── src/app/             # Layar pengguna
-        ├── src/screens/         # Kondisi toko, Antrean, Analisis
+        ├── src/app/             # Kerangka layar (UI belum dikerjakan)
+        ├── src/components/      # AppShell dan StatusBadge
         ├── src/lib/             # Klien API dan tipe
         └── e2e/                 # Playwright (masih kerangka, dilewati)
 ```
@@ -71,7 +71,7 @@ docker compose run --rm api python -m app.seed_demo
 docker compose up -d api worker web
 ```
 
-3. Masuk dengan akun `distributor`, `toko_a`, `toko_b`, atau `toko_c` di `http://localhost:3000`. API ada di `http://localhost:8000`.
+3. API ada di `http://localhost:8000` (dokumentasi interaktif di `/docs`). Akun demo: `distributor`, `toko_a`, `toko_b`, `toko_c`. Halaman masuk di web belum dibuat.
 4. Tes (tanpa `TEST_DATABASE_URL`, tes integrasi dilewati):
 
 ```bash
