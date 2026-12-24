@@ -78,14 +78,33 @@ FORBIDDEN_TOOL_NAMES: frozenset[str] = frozenset(
 )
 
 
-def validate_tool_call(tool_name: str, args: dict[str, Any]) -> None:
-    """Validasi dasar nama alat dan argumen wajib sebelum eksekusi server.
+def _require_non_empty_str(tool_name: str, arg_name: str, value: Any) -> None:
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"Argumen '{arg_name}' untuk {tool_name} harus string tidak kosong.")
 
-    TODO: Tambahkan validasi tipe ketat, kepemilikan lingkup `job_id`,
-    dan urutan tahap alur kerja saat executor dihubungkan ke database.
+
+def _require_non_empty_str_seq(tool_name: str, arg_name: str, value: Any) -> None:
+    if not isinstance(value, (list, tuple)) or len(value) == 0:
+        raise ValueError(
+            f"Argumen '{arg_name}' untuk {tool_name} harus daftar string tidak kosong."
+        )
+    for item in value:
+        if not isinstance(item, str) or not item.strip():
+            raise ValueError(
+                f"Seluruh elemen '{arg_name}' untuk {tool_name} harus string tidak kosong."
+            )
+
+
+def validate_tool_call(tool_name: str, args: dict[str, Any]) -> None:
+    """Validasi nama alat, argumen wajib/asing, dan tipe dasar sebelum eksekusi server.
+
+    TODO: Tambahkan validasi kepemilikan lingkup `job_id` dan urutan tahap alur kerja
+    saat executor dihubungkan ke database worker.
     """
     if tool_name in FORBIDDEN_TOOL_NAMES or tool_name not in ALLOWED_TOOL_NAMES:
         raise ValueError(f"Alat tidak diizinkan untuk model: {tool_name!r}")
+    if not isinstance(args, dict):
+        raise ValueError(f"Argumen untuk {tool_name} harus berupa dict.")
 
     spec = next(item for item in ALLOWED_TOOLS if item.name == tool_name)
     missing = [key for key in spec.required_args if key not in args]
@@ -94,6 +113,12 @@ def validate_tool_call(tool_name: str, args: dict[str, Any]) -> None:
         raise ValueError(f"Argumen wajib hilang untuk {tool_name}: {missing}")
     if unexpected:
         raise ValueError(f"Argumen tidak dikenal untuk {tool_name}: {unexpected}")
+
+    for arg_name, value in args.items():
+        if arg_name == "run_refs":
+            _require_non_empty_str_seq(tool_name, arg_name, value)
+        else:
+            _require_non_empty_str(tool_name, arg_name, value)
 
 
 def dispatch_tool(tool_name: str, args: dict[str, Any], job_context: dict[str, Any]) -> dict[str, Any]:

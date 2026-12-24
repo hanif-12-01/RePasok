@@ -49,7 +49,18 @@ class ScaffoldContractsTest(unittest.TestCase):
             validate_tool_call("commit_proposal", {"proposal_id": "P1"})
         with self.assertRaises(ValueError):
             validate_tool_call("simulate_pair", {})
+        with self.assertRaises(ValueError):
+            validate_tool_call("simulate_pair", {"candidate_ref": "   "})
+        with self.assertRaises(ValueError):
+            validate_tool_call("simulate_pair", {"candidate_ref": 123})
+        with self.assertRaises(ValueError):
+            validate_tool_call("rank_candidates", {"run_refs": []})
+        with self.assertRaises(ValueError):
+            validate_tool_call("rank_candidates", {"run_refs": "sim_1"})
+        with self.assertRaises(ValueError):
+            validate_tool_call("rank_candidates", {"run_refs": ["sim_1", ""]})
         validate_tool_call("simulate_pair", {"candidate_ref": "pair_AB"})
+        validate_tool_call("rank_candidates", {"run_refs": ["sim_1", "sim_2"]})
 
     def test_agent_and_simulation_constants_match_draft(self) -> None:
         self.assertEqual(MAX_CANDIDATES, 2)
