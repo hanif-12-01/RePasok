@@ -1,4 +1,4 @@
-# Arsitektur Aplikasi — RePasok (Draf Setup Awal)
+# Arsitektur Aplikasi — RePasok
 
 *Sebelumnya bernama **TukarGiliran**.* Acuan sumber: **TukarGiliran / Draf Teknis 0.1**, halaman 3, 4, 7, 9, dan 11.
 
@@ -28,15 +28,17 @@ flowchart LR
 
 | Layar (Draf hlm. 2) | Rute Web (Setup Awal) | Pihak Utama | Jalur API Terkait |
 | --- | --- | --- | --- |
-| 1. Kondisi toko | `/kondisi-toko` | Pemilik toko | `POST /api/v1/stocks`, `GET /api/v1/orders` |
-| 2. Antrean pasokan | `/antrean` | Distributor | `GET /api/v1/orders`, `POST /api/v1/slots`, `POST /api/v1/orders`, `PATCH /api/v1/orders/{id}`, `POST /api/v1/analyses` |
+| 1. Kondisi toko | `/kondisi-toko` | Pemilik toko | `GET /api/v1/stocks`, `POST /api/v1/stocks`, `GET /api/v1/orders`, `PATCH /api/v1/orders/{id}` |
+| 2. Antrean pasokan | `/antrean` | Distributor | `GET /api/v1/orders`, `GET /api/v1/slots`, `GET /api/v1/stores`, `POST /api/v1/slots`, `POST /api/v1/orders`, `PATCH /api/v1/orders/{id}`, `POST /api/v1/analyses` |
 | 3. Analisis agen | `/analisis/[id]` | Distributor | `GET /api/v1/analyses/{id}` (polling tiap 2 detik), `POST /api/v1/analyses/{id}/cancel` |
 | 4. Tinjau usulan | `/usulan/[id]` | Distributor, Toko A/B/C | `GET /api/v1/proposals/{id}`, `POST /api/v1/proposals/{id}/publish`, `POST /api/v1/proposals/{id}/decisions` |
 | 5. Pengesahan | `/pengesahan/[id]` | Distributor | `GET /api/v1/proposals/{id}`, `POST /api/v1/proposals/{id}/commit` |
 | 6. Riwayat | `/riwayat` | Distributor, Toko (terbatas) | `GET /api/v1/proposals/{id}/history` |
 
+Masuk dan sesi memakai `POST /api/v1/auth/login`, `GET /api/v1/auth/me`, dan `POST /api/v1/auth/logout`. Layar 4–6 masih penampung karena `/api/v1/proposals/*` mengembalikan `501`.
+
 ## Catatan Penyesuaian Tata Letak Repositori
 
 - Draf hlm. 11 menyebutkan `migrations` dan `tests` di bawah `apps/api`. Struktur ini diikuti sepenuhnya untuk `apps/api/migrations/` dan `apps/api/tests/` (pytest).
 - Karena pengujian peramban **Playwright** berbasis Node.js/TypeScript, konfigurasi dan skrip E2E diletakkan di `apps/web/playwright.config.ts` dan `apps/web/e2e/` agar berbagi runtime dan `node_modules` dengan aplikasi web.
-- Berkas `infra/postgres/init/00-roles-notes.sql` ditambahkan sebagai tempat catatan rancangan pemisahan role PostgreSQL (belum aktif).
+- Berkas `infra/postgres/init/00-roles-notes.sql` ditambahkan sebagai catatan pemisahan role PostgreSQL. Role `repasok_worker` diberi hak oleh migrasi `0002_worker_grants` dan login oleh `01-worker-role.sh`.

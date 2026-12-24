@@ -5,8 +5,12 @@
   --muted: #4b5c61;
   --accent: #0f5c52;
   --border: #d5dfdc;
+  --input-border: #6b7f7a;
   --notice-bg: #fff5e6;
   --notice-border: #c28229;
+  --error-bg: #fdecea;
+  --error-border: #a12b20;
+  --success-bg: #e8f5ee;
 }
 
 * {
@@ -27,40 +31,95 @@ a {
   color: var(--accent);
 }
 
+h1 {
+  font-size: 1.5rem;
+}
+
+h2 {
+  font-size: 1.15rem;
+  margin-top: 0;
+}
+
+h3 {
+  font-size: 1rem;
+  margin: 0 0 0.25rem 0;
+  overflow-wrap: anywhere;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .shell {
-  max-width: 960px;
+  max-width: 720px;
   margin: 0 auto;
   padding: 1rem;
 }
 
 .shell-header {
   border-bottom: 1px solid var(--border);
-  padding-bottom: 0.75rem;
+  padding-bottom: 0.5rem;
   margin-bottom: 1rem;
+}
+
+.header-row,
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.section-head {
+  margin-bottom: 0.75rem;
+}
+
+.section-head h2 {
+  margin: 0;
 }
 
 .brand {
   font-weight: 700;
   font-size: 1.15rem;
-  margin: 0 0 0.5rem 0;
+  margin: 0;
 }
 
 .nav-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
+  gap: 0.25rem 1rem;
   list-style: none;
   padding: 0;
   margin: 0;
-  font-size: 0.92rem;
 }
 
-.scaffold-banner {
-  background: var(--notice-bg);
-  border-left: 4px solid var(--notice-border);
-  padding: 0.75rem 1rem;
-  margin-bottom: 1rem;
-  font-size: 0.92rem;
+.nav-list a {
+  display: inline-block;
+  padding: 0.6rem 0;
+}
+
+.nav-list a[aria-current="page"] {
+  font-weight: 700;
+  text-decoration-thickness: 3px;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+}
+
+.skip-link:focus {
+  position: static;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .card {
@@ -71,6 +130,142 @@ a {
   margin-bottom: 1rem;
 }
 
+.item-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.item {
+  border-top: 1px solid var(--border);
+  padding: 0.75rem 0;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: minmax(8rem, auto) 1fr;
+  gap: 0.15rem 0.75rem;
+  margin: 0.5rem 0;
+}
+
+.facts dt {
+  color: var(--muted);
+}
+
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.field {
+  display: block;
+  margin-bottom: 0.75rem;
+}
+
+.field > span {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 0.2rem;
+}
+
+input,
+select,
+button {
+  font: inherit;
+  font-size: 1rem; /* >= 16px agar ponsel tidak memperbesar otomatis */
+  min-height: 44px;
+  border-radius: 6px;
+}
+
+.field input,
+.field select {
+  width: 100%;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--input-border);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+button {
+  padding: 0.5rem 1rem;
+  border: 2px solid var(--accent);
+  background: var(--accent);
+  color: #ffffff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.button-secondary {
+  background: var(--surface);
+  color: var(--accent);
+}
+
+button:disabled {
+  border-style: dashed;
+  border-color: var(--input-border);
+  background: var(--bg);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.button-row,
+.inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: flex-end;
+}
+
+.inline-form {
+  margin-bottom: 0.75rem;
+}
+
+.inline-form .field {
+  flex: 1 1 12rem;
+  margin: 0;
+}
+
+.check {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  min-height: 44px;
+}
+
+.check input {
+  width: 1.4rem;
+  height: 1.4rem;
+  min-height: 0;
+  flex: none;
+}
+
+.notice {
+  background: var(--notice-bg);
+  border-left: 4px solid var(--notice-border);
+  padding: 0.6rem 0.8rem;
+  margin: 0 0 0.75rem 0;
+  overflow-wrap: anywhere;
+}
+
+.notice p {
+  margin: 0 0 0.35rem 0;
+}
+
+.notice-error {
+  background: var(--error-bg);
+  border-left-color: var(--error-border);
+}
+
+.notice-success {
+  background: var(--success-bg);
+  border-left-color: var(--accent);
+}
+
+.tool-log li {
+  margin-bottom: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
 .status-badge {
   display: inline-block;
   border: 1px solid var(--ink);
@@ -78,6 +273,14 @@ a {
   padding: 0.15rem 0.5rem;
   font-size: 0.8rem;
   font-weight: 600;
+}
+
+.id-text {
+  overflow-wrap: anywhere;
+}
+
+.small {
+  font-size: 0.9rem;
 }
 
 .muted {

@@ -2,7 +2,7 @@
   "name": "repasok-web",
   "version": "0.1.0-alpha.0",
   "private": true,
-  "description": "Kerangka awal antarmuka Next.js RePasok (sebelumnya TukarGiliran; berdasarkan Draf Teknis 0.1). Dependensi belum diinstal/dikunci.",
+  "description": "Antarmuka Next.js RePasok (sebelumnya TukarGiliran; berdasarkan Draf Teknis 0.1).",
   "engines": {
     "node": ">=22 <25"
   },

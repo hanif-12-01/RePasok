@@ -1,5 +1,8 @@
 # Konfigurasi Docker Compose lokal — RePasok (sebelumnya TukarGiliran; Draf Setup Awal)
-# Belum diuji build/up karena instalasi & unduhan image belum dilakukan.
+# Sudah diuji 2026-12-24: build, db, migrasi, seed, dan api. Layanan web & worker jangka panjang belum.
+#
+# PERHATIAN: variabel shell mengalahkan --env-file. Bila komputer Anda sudah punya
+# GEMINI_API_KEY, layanan `worker` memakainya dan memanggil Gemini sungguhan (memakai kuota).
 # Referensi arsitektur: TukarGiliran / Draf Teknis 0.1, halaman 3 dan 11.
 
 name: repasok
@@ -11,8 +14,11 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-repasok}
       POSTGRES_USER: ${POSTGRES_USER:-repasok_admin}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-CHANGE_ME_LOCAL_DB_PASSWORD}
+      # Dipakai skrip init untuk memberi login pada role `repasok_worker`.
+      WORKER_DB_PASSWORD: ${WORKER_DB_PASSWORD:-CHANGE_ME_WORKER_PASSWORD}
     ports:
-      - "5432:5432"
+      # Hanya dari komputer ini; jangan buka superuser lokal ke jaringan.
+      - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
@@ -31,6 +37,8 @@ services:
     environment:
       APP_ENV: ${APP_ENV:-local}
       ALLOW_DEMO_SEED: ${ALLOW_DEMO_SEED:-false}
+      # Hanya dipakai `python -m app.seed_demo`; isi di .env, jangan di berkas ini.
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
       DEFAULT_TIMEZONE: ${DEFAULT_TIMEZONE:-Asia/Makassar}
       POLICY_VERSION: ${POLICY_VERSION:-v0.1-draft}
       DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://repasok_admin:CHANGE_ME_LOCAL_DB_PASSWORD@db:5432/repasok}
@@ -61,8 +69,8 @@ services:
       APP_ENV: ${APP_ENV:-local}
       DEFAULT_TIMEZONE: ${DEFAULT_TIMEZONE:-Asia/Makassar}
       POLICY_VERSION: ${POLICY_VERSION:-v0.1-draft}
-      # TODO: Gunakan role PostgreSQL least-privilege `repasok_worker`.
-      WORKER_DATABASE_URL: ${WORKER_DATABASE_URL:-postgresql+psycopg://repasok_worker:CHANGE_ME_WORKER_PASSWORD@db:5432/repasok}
+      # Role least-privilege; hak tabel dari migrasi 0002 (jalankan `alembic upgrade head` dulu).
+      WORKER_DATABASE_URL: ${WORKER_DATABASE_URL:-postgresql+psycopg://repasok_worker:${WORKER_DB_PASSWORD:-CHANGE_ME_WORKER_PASSWORD}@db:5432/repasok}
       # Hanya pekerja yang boleh menerima kredensial model.
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.6-flash}
@@ -72,7 +80,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    restart: unless-stopped
+    # Dibatasi agar tidak berputar tanpa henti saat key kosong atau migrasi belum dijalankan.
+    restart: on-failure:5
 
   web:
     build:

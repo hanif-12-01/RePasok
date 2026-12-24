@@ -1,7 +1,4 @@
-"""Environment Alembic — RePasok (sebelumnya TukarGiliran; Draf Setup Awal).
-
-Belum dieksekusi terhadap PostgreSQL.
-"""
+"""Environment Alembic — RePasok (sebelumnya TukarGiliran)."""
 
 from __future__ import annotations
 
@@ -16,13 +13,14 @@ from app.models.base import Base
 
 config = context.config
 if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+    fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 target_metadata = Base.metadata
 
 
 def _get_database_url() -> str:
-    url = get_settings().database_url
+    # URL eksplisit (mis. dari uji integrasi) didahulukan dari DATABASE_URL.
+    url = config.get_main_option("sqlalchemy.url") or get_settings().database_url
     if not url:
         raise RuntimeError(
             "DATABASE_URL wajib diatur di lingkungan sebelum menjalankan Alembic."

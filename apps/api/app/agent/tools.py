@@ -95,11 +95,55 @@ def _require_non_empty_str_seq(tool_name: str, arg_name: str, value: Any) -> Non
             )
 
 
+INPUT_FIELDS: tuple[str, ...] = ("stock", "candidate_stock")
+INPUT_REASON_CODES: tuple[str, ...] = (
+    "STOCK_MISSING",
+    "STOCK_DATA_STALE",
+    "MEASURED_AT_IN_FUTURE",
+    "STOCK_UNIT_MISMATCH",
+)
+CLOSE_REASON_CODES: tuple[str, ...] = (
+    "BASELINE_ALREADY_SAFE",
+    "NO_ELIGIBLE_CANDIDATE",
+    "NO_SAFE_CANDIDATE",
+)
+
+
+def tool_declarations() -> list[dict[str, Any]]:
+    """Deklarasi 7 alat dalam JSON Schema (netral terhadap SDK)."""
+    enums: dict[tuple[str, str], tuple[str, ...]] = {
+        ("request_input", "field"): INPUT_FIELDS,
+        ("request_input", "reason_code"): INPUT_REASON_CODES,
+        ("close_case", "reason_code"): CLOSE_REASON_CODES,
+    }
+    declarations: list[dict[str, Any]] = []
+    for spec in ALLOWED_TOOLS:
+        properties: dict[str, Any] = {}
+        for arg in spec.required_args:
+            if arg == "run_refs":
+                properties[arg] = {"type": "array", "items": {"type": "string"}}
+                continue
+            properties[arg] = {"type": "string"}
+            if (spec.name, arg) in enums:
+                properties[arg]["enum"] = list(enums[(spec.name, arg)])
+        declarations.append(
+            {
+                "name": spec.name,
+                "description": spec.description,
+                "parameters": {
+                    "type": "object",
+                    "properties": properties,
+                    "required": list(spec.required_args),
+                },
+            }
+        )
+    return declarations
+
+
 def validate_tool_call(tool_name: str, args: dict[str, Any]) -> None:
     """Validasi nama alat, argumen wajib/asing, dan tipe dasar sebelum eksekusi server.
 
-    TODO: Tambahkan validasi kepemilikan lingkup `job_id` dan urutan tahap alur kerja
-    saat executor dihubungkan ke database worker.
+    Lingkup tugas dan urutan tahap diperiksa oleh `executor.ToolExecutor`.
     """
     if tool_name in FORBIDDEN_TOOL_NAMES or tool_name not in ALLOWED_TOOL_NAMES:
         raise ValueError(f"Alat tidak diizinkan untuk model: {tool_name!r}")
@@ -119,11 +163,3 @@ def validate_tool_call(tool_name: str, args: dict[str, Any]) -> None:
             _require_non_empty_str_seq(tool_name, arg_name, value)
         else:
             _require_non_empty_str(tool_name, arg_name, value)
-
-
-def dispatch_tool(tool_name: str, args: dict[str, Any], job_context: dict[str, Any]) -> dict[str, Any]:
-    """Stub dispatcher sisi server yang memanggil modul domain & DB worker."""
-    validate_tool_call(tool_name, args)
-    raise NotImplementedError(
-        f"Setup awal: eksekusi alat '{tool_name}' belum dihubungkan ke DB/domain."
-    )

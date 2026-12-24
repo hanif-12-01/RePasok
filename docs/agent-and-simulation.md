@@ -1,12 +1,12 @@
-# Agen AI & Mesin Simulasi Deterministik — RePasok (Draf Setup Awal)
+# Agen AI & Mesin Simulasi Deterministik — RePasok
 
-*Sebelumnya bernama **TukarGiliran**.* Acuan sumber: **TukarGiliran / Draf Teknis 0.1**, halaman 4, 5, 6, 10, dan 11.
+*Sebelumnya bernama **TukarGiliran**.* Acuan sumber: **TukarGiliran / Draf Teknis 0.1**, halaman 4, 5, 6, 10, dan 11. Isi di bawah mengikuti kode per **24 Desember 2026**.
 
 ## 1. Simulasi Deterministik (`apps/api/app/domain/`)
 
-Seluruh modul domain adalah **fungsi Python murni tanpa dependensi eksternal dan tanpa pemanggilan model**. Saat ini modul berisi kontrak tipe, tanda tangan fungsi, dokumentasi rumus, dan stub `NotImplementedError`.
+Fungsi Python murni tanpa dependensi eksternal dan tanpa pemanggilan model: simulasi, penyaringan kelayakan, peringkat, dan versi data **sudah diimplementasikan**.
 
-### Konvensi Harian (Horizon 7 Hari)
+### Konvensi harian (horizon 7 hari)
 
 Kiriman tiba **setelah** penjualan harian:
 
@@ -18,54 +18,88 @@ lebih                  = max(0, stok_akhir - kapasitas)
 stok_awal_hari_berikut = stok_akhir
 ```
 
-- Akumulasi `kurang` selama 7 hari menjadi total kekurangan (`lost`).
-- Hitung puncak `lebih` tanpa memangkas `stok_akhir` pada batas kapasitas (`excess`).
-- Uji 4 skenario keterlambatan per jadwal (awal & usulan): `(0, 0)`, `(1, 0)`, `(0, 1)`, `(1, 1)` hari.
+- Akumulasi `kurang` selama 7 hari menjadi total kekurangan.
+- Puncak `lebih` dihitung tanpa memangkas `stok_akhir` pada kapasitas.
+- 4 skenario keterlambatan per jadwal (awal & usulan): `(0, 0)`, `(1, 0)`, `(0, 1)`, `(1, 1)` hari.
 
-### Kelas Hasil
+### Kelas hasil
 
-- `FAIL`: Jadwal usulan normal saja sudah menimbulkan kekurangan atau kelebihan kapasitas di salah satu toko.
-- `FRAGILE`: Jadwal usulan normal aman, tetapi minimal satu skenario terlambat 1 hari gagal.
-- `PASS`: Keempat skenario usulan aman untuk kedua toko, **dan** minimal satu skenario awal memiliki risiko nyata, serta seluruh syarat operasional terpenuhi.
+| Kelas | `reason_code` | Arti |
+| --- | --- | --- |
+| `FAIL` | `..._ON_NORMAL` | Jadwal usulan tanpa keterlambatan sudah menimbulkan kekurangan/kelebihan |
+| `FRAGILE` | `..._IF_LATE` | Usulan normal aman, tetapi ada skenario terlambat 1 hari yang gagal |
+| `FAIL` | `NO_BASELINE_RISK` | Jadwal awal memang tidak berisiko, jadi tidak perlu ditukar |
+| `PASS` | `SAFE_IMPROVEMENT` | Keempat skenario usulan aman dan jadwal awal berisiko |
 
-### Urutan Peringkat Kandidat `PASS`
+### Syarat kelayakan pasangan
+
+Pesanan dan toko berbeda; distributor, SKU, satuan, jumlah, layanan, biaya, dan rute sama; tanggal tiba berbeda; keduanya `opt_in`; status `ALLOCATED` (`PAID` ditolak dengan `PAID_ORDER_NEEDS_POLICY` sampai kebijakannya dikonfirmasi); batas perubahan belum lewat; tanggal tiba beserta keterlambatan 1 hari berada dalam horizon 7 hari dan dalam rentang penerimaan toko.
+
+Pekerja menambahkan pengecualian: pesanan sedang ditahan (`ORDER_ON_HOLD`), pasangan pernah ditolak untuk jadwal yang sama (`PREVIOUSLY_REJECTED`), dan toko dengan lebih dari satu kiriman aktif untuk SKU itu (`MULTIPLE_DELIVERIES_FOR_STORE_SKU`).
+
+### Urutan peringkat kandidat `PASS`
 
 1. Penurunan total kekurangan pada jadwal normal (terbesar dulu).
-2. Penurunan jumlah puncak kelebihan kapasitas tiap toko (terbesar dulu).
+2. Penurunan jumlah puncak kelebihan kapasitas (terbesar dulu).
 3. Batas perubahan (`cutoff_at`) paling awal.
 4. ID pesanan terkecil.
 
 ## 2. Berkas Uji Pendamping
 
-Draf Teknis 0.1 hlm. 10 merujuk ke berkas pendamping **`TukarGiliran-Uji-Stok.json`** (24 kombinasi permintaan, 192 skenario, 384 proyeksi toko: 9 `PASS`, 3 `FRAGILE`, 12 `FAIL`).
-Berkas tersebut ada di `apps/api/tests/fixtures/` dan diuji oleh `apps/api/tests/unit/test_simulation_scenarios.py`.
+**`TukarGiliran-Uji-Stok.json`** (24 kombinasi permintaan, 192 skenario, 384 proyeksi toko: 9 `PASS`, 3 `FRAGILE`, 12 `FAIL`) ada di `apps/api/tests/fixtures/` dan diuji oleh `apps/api/tests/unit/test_simulation_scenarios.py`.
 
-## 3. Agen AI (`apps/api/app/agent/`)
+## 3. Agen (`apps/api/app/agent/`)
 
-Target SDK: `google-genai` (Google Gen AI SDK untuk Python) dengan **eksekusi fungsi manual** (`GEMINI_MODEL=gemini-3.6-flash` sebagai kandidat uji, belum tervalidasi aksesnya).
+SDK `google-genai` dengan **eksekusi fungsi manual** (automatic function calling dimatikan). Model dari `GEMINI_MODEL`, default `gemini-3.6-flash`.
 
-### 7 Alat yang Didaftarkan ke Model
+| Berkas | Isi |
+| --- | --- |
+| `worker.py` | `python -m app.agent.worker`: klaim satu tugas, jalankan percakapan, ulangi |
+| `executor.py` | Menjalankan dan memagari 7 alat di server |
+| `gemini_client.py` | Adaptor SDK; riwayat percakapan hanya di memori |
+| `sql_store.py` | Penyimpanan PostgreSQL dengan role `repasok_worker` |
+| `memory_store.py` | Penyimpanan di memori untuk tes |
 
-| Nama Alat | Argumen Model | Efek Terbatas di Server |
+### 7 alat
+
+| Alat | Argumen | Efek di server |
 | --- | --- | --- |
-| `read_case` | `order_ref` | Membaca tujuan, status, kelengkapan, batas perubahan (terikat lingkup tugas) |
-| `request_input` | `field`, `reason_code` | Menandai `WAITING_INPUT`, melepaskan worker, menunggu form terverifikasi |
-| `find_candidates` | `order_ref` | Mengembalikan kode kandidat lolos syarat operasional + alasan agregat gugur |
-| `simulate_pair` | `candidate_ref` | Menjalankan simulasi lokal; mengembalikan `run_ref`, `swap_class`, `reason_code`, `can_draft` |
-| `rank_candidates` | `run_refs` | Memastikan semua kandidat sudah diuji/tersisih lalu mengembalikan peringkat |
-| `create_draft` | `run_ref` | Memeriksa ulang versi/peringkat/kelayakan; menyimpan draf internal sekali |
-| `close_case` | `reason_code` | Menutup analisis tanpa perubahan jika tidak ada kandidat aman / awal sudah aman |
+| `read_case` | `order_ref` | Status, hari kirim, batas perubahan, kelengkapan data, risiko jadwal awal |
+| `request_input` | `field`, `reason_code` | Menyimpan `input_requests`; tugas menjadi `WAITING_INPUT` |
+| `find_candidates` | `order_ref` | Kode kandidat dan alasan gugur agregat |
+| `simulate_pair` | `candidate_ref` | Simulasi lokal; `run_ref`, `swap_class`, `reason_code`, `can_draft` |
+| `rank_candidates` | `run_refs` | Peringkat atas **semua** hasil uji |
+| `create_draft` | `run_ref` | Memeriksa ulang data dan peringkat; menyimpan satu usulan `DRAFT` |
+| `close_case` | `reason_code` | `BASELINE_ALREADY_SAFE`, `NO_ELIGIBLE_CANDIDATE`, atau `NO_SAFE_CANDIDATE` (harus cocok dengan temuan server) |
 
-### Alat yang Dilarang untuk Model
+Model tidak diberi alat untuk menyetujui, menukar alokasi, membayar, atau mengirim pesan.
 
-Tidak boleh didaftarkan: menyetujui (`approve`/`decide`), menukar alokasi (`commit`/`swap`), membayar (`pay`), dan mengirim pesan keluar (`notify`/`send_message`).
+### Pagar di server
 
-### Batas Penghentian & Pemulihan
+- Alat yang boleh dipanggil ditentukan oleh tahap; panggilan lain ditolak dan tetap dihitung.
+- Model hanya melihat kode samaran (`PO-A`, `pair_AB`, `sim_1`); nama toko, ID asli, dan stok mentah tidak dikirim. Teks tujuan (`goal`) tidak pernah diteruskan.
+- Sebelum menulis draf, data diperiksa ulang di dalam transaksi; bila berubah, hasil lama dibuang (`STALE_VERSION`).
+- Pesanan atau stok jangkar berubah saat tugas masih aktif → tugas lama `CLOSED` / `SUPERSEDED_BY_NEW_DATA` dan tugas baru diantrekan.
+- Pergantian tanggal lokal atau versi kebijakan → `CANCELLED` / `INPUT_CHANGED`, tanpa tugas pengganti.
+- Setiap peristiwa mencatat `model_mode` (`LIVE` atau `MOCK`). Hasil mock **tidak boleh** dilabeli eksekusi model langsung.
 
-- `MAX_CANDIDATES = 2`
+### Batas dan pemulihan
+
+- `MAX_CANDIDATES = 2` (diurutkan menurut batas perubahan, lalu ID)
 - `MAX_TOOL_CALLS = 10`
-- `MAX_ACTIVE_SECONDS = 60` (tidak menghitung waktu tunggu manusia `WAITING_INPUT`)
-- Jika batas tercapai sebelum tuntas: tandai status `INCOMPLETE`
-- `WORKER_LEASE_SECONDS = 90`
-- `MAX_RECOVERY_ATTEMPTS = 1` (dengan `input_version` yang sama; jika data berubah, buat job baru)
-- Hasil pemutaran ulang (replay/mock) **tidak boleh** dilabeli sebagai eksekusi model langsung.
+- `MAX_ACTIVE_SECONDS = 60` (waktu tunggu manusia tidak dihitung)
+- `WORKER_LEASE_SECONDS = 90`, `MAX_RECOVERY_ATTEMPTS = 1`
+- Batas tercapai → `INCOMPLETE`; layanan model gagal → `FAILED` / `MODEL_UNAVAILABLE`.
+- Batas waktu per permintaan ke model minimal 10 detik, sehingga total aktif dapat sedikit melewati 60 detik sebelum dihentikan.
+
+### Alur `WAITING_INPUT`
+
+Toko menjawab lewat `POST /api/v1/stocks`. Tugas lama ditutup (`SUPERSEDED_BY_NEW_DATA`) dan tugas baru diantrekan; lihat [api-contract.md](api-contract.md).
+
+## 4. Status Pengujian Agen
+
+- Diuji dengan model tiruan: `tests/unit/test_agent_executor.py`, `test_agent_gemini.py`.
+- Diuji pada PostgreSQL 17: `tests/integration/test_agent_sql_store.py`.
+- **Belum ada evaluasi Gemini langsung yang disengaja**, termasuk uji ulang lima redaksi (Draf hlm. 10).
+- Satu eksekusi langsung terjadi tanpa disengaja pada 24 Desember 2026: tiga panggilan alat berhasil (`read_case`, `find_candidates`, `simulate_pair`), lalu permintaan model gagal dengan HTTP 504 dan tugas berakhir `INCOMPLETE` / `TIME_LIMIT`. Itu bukan evaluasi mutu.
+- Belum ada pembersihan `holds` kedaluwarsa.

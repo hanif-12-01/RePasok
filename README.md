@@ -1,13 +1,18 @@
 <p align="center"><img src="docs/assets/RePasok-logo-GPT.png" alt="Logo RePasok" width="400" /></p>
 
-# RePasok — Setup Awal Repositori
+# RePasok
 
-Kerangka awal proyek **RePasok** *(sebelumnya TukarGiliran)* untuk **GDGoC IPB Software Development Tech League 2026**, disusun berdasarkan laporan sumber **TukarGiliran / Draf Teknis 0.1** (23 Desember 2026).
+Proyek **RePasok** *(sebelumnya TukarGiliran)* untuk **GDGoC IPB Software Development Tech League 2026**, disusun berdasarkan laporan sumber **TukarGiliran / Draf Teknis 0.1** (23 Desember 2026).
 
 Repositori target: `https://github.com/hanif-12-01/RePasok`
 
-> **Status: Setup Awal (Scaffold Only)**
-> Aplikasi **belum** diimplementasikan dan **belum** dijalankan/diinstal dependensinya. Endpoint `/api/v1/*` mengembalikan `501 Not Implemented`, fungsi simulasi/agen melempar `NotImplementedError`, migrasi database masih berupa draf belum dieksekusi, dan halaman web hanya menampilkan kerangka layar beserta catatan fitur rencana.
+> **Status per 24 Desember 2026: fondasi MVP — alur pertukaran belum utuh**
+>
+> - **Ada:** autentikasi, stok, slot, toko, pesanan, antrean analisis, simulasi 7 hari, pekerja agen yang menghasilkan draf usulan, serta layar web untuk masuk, Kondisi toko, Antrean, dan Analisis.
+> - **Terverifikasi:** `pytest` pada PostgreSQL 17 — **163 lulus, 7 dilewati**. Di Docker Compose: build, database, migrasi, seed, dan `api`.
+> - **Belum dibuat:** publikasi usulan, keputusan toko, pengesahan pertukaran, dan riwayat (endpoint `/api/v1/proposals/*` mengembalikan `501`).
+> - **Diuji di peramban:** alur demo (analisis, data berubah, draf ulang) terhadap API lokal dengan model **tiruan**.
+> - **Belum diuji:** layanan Compose `web` dan `worker` jangka panjang, perangkat fisik, dan **belum ada evaluasi Gemini langsung yang disengaja**.
 
 ## Tujuan Produk (Versi Pertama)
 
@@ -20,36 +25,25 @@ Mengikuti tata letak pada Draf Teknis 0.1 (hlm. 3 dan 11):
 ```text
 .
 ├── .env.example                 # Template variabel lingkungan (tanpa rahasia nyata)
-├── .gitignore
 ├── compose.yaml                 # Layanan lokal: db, api, worker, web
-├── infra/postgres/init/         # Catatan rancangan role DB least-privilege
-├── docs/                        # Dokumentasi arsitektur, kontrak, asumsi, dan verifikasi
+├── infra/postgres/init/         # Login role least-privilege pekerja
+├── docs/                        # Arsitektur, kontrak, asumsi, verifikasi, deklarasi AI
 └── apps/
-    ├── api/                     # Python (target 3.12), FastAPI, Pydantic 2
-    │   ├── Dockerfile           # Dipakai bersama oleh layanan `api` dan `worker`
-    │   ├── pyproject.toml       # Target dependensi (belum dikunci/diinstal)
-    │   ├── alembic.ini
+    ├── api/                     # Python 3.12, FastAPI, Pydantic 2 (dikunci di uv.lock)
     │   ├── app/
-    │   │   ├── main.py          # Entrypoint FastAPI + endpoint /health + router /api/v1
-    │   │   ├── config.py        # Konfigurasi berbasis env (stdlib)
-    │   │   ├── db.py            # Kerangka engine/session SQLAlchemy (belum terhubung)
-    │   │   ├── seed_demo.py     # Kerangka `python -m app.seed_demo` (dibatasi demo)
-    │   │   ├── api/             # Router /api/v1, error handler, kerangka sesi & CSRF
-    │   │   ├── models/          # Draf model SQLAlchemy (tabel hlm. 7)
-    │   │   ├── schemas/         # Kontrak Pydantic v2 (hlm. 7–8)
-    │   │   ├── services/        # Kerangka idempotency & alur pengesahan/transaksi
-    │   │   ├── domain/          # Kerangka fungsi Python murni (simulasi 7 hari, saring, urut)
-    │   │   └── agent/           # Kerangka worker Python + 7 alat Gemini (eksekusi manual)
-    │   ├── migrations/          # Kerangka Alembic + draf revisi 0001_initial_schema.py
-    │   └── tests/               # Kerangka pytest (unit & integrasi; belum berisi fixture resmi)
-    └── web/                     # Next.js (target 16), TypeScript, Node.js (target 22)
-        ├── Dockerfile
-        ├── package.json         # Target dependensi (belum dikunci/diinstal)
-        ├── playwright.config.ts # Kerangka E2E Playwright
-        ├── src/app/             # Kerangka 6 layar pengguna (hlm. 2)
-        ├── src/components/      # AppShell dan StatusBadge berbasis teks
-        ├── src/lib/             # Klien API tipis dan tipe kontrak
-        └── e2e/                 # Kerangka tes Playwright
+    │   │   ├── api/             # Router /api/v1, sesi, CSRF, error
+    │   │   ├── models/          # Model SQLAlchemy
+    │   │   ├── schemas/         # Kontrak Pydantic
+    │   │   ├── services/        # Autentikasi, idempotency, perubahan data
+    │   │   ├── domain/          # Simulasi 7 hari, kelayakan, peringkat
+    │   │   └── agent/           # Pekerja dan 7 alat agen (Gemini)
+    │   ├── migrations/          # Alembic 0001 dan 0002
+    │   └── tests/               # pytest: unit dan integrasi PostgreSQL
+    └── web/                     # Next.js 16, TypeScript, Node.js 22
+        ├── src/app/             # Layar pengguna
+        ├── src/screens/         # Kondisi toko, Antrean, Analisis
+        ├── src/lib/             # Klien API dan tipe
+        └── e2e/                 # Playwright (masih kerangka, dilewati)
 ```
 
 ## Dokumentasi Utama
@@ -62,16 +56,12 @@ Mengikuti tata letak pada Draf Teknis 0.1 (hlm. 3 dan 11):
 - [docs/local-setup-and-verification.md](docs/local-setup-and-verification.md) — Kontrak perintah lokal yang dituju dan verifikasi tanpa instalasi.
 - [docs/ai-usage-declaration.md](docs/ai-usage-declaration.md) — Catatan draf deklarasi penggunaan AI sesuai ketentuan lomba.
 
-## Hal yang Sengaja Belum Dilakukan pada Tahap Ini
+## Menjalankan Secara Lokal
 
-- Belum menjalankan instalasi/unduhan paket (`npm install`, `pip install`, `docker compose build/up`).
-- Belum mengisi kredensial (`GEMINI_API_KEY`, kata sandi DB, `SESSION_SECRET`).
-- Belum menjalankan migrasi PostgreSQL, seed demo, atau integrasi langsung ke Gemini API.
-- Belum melakukan commit/push ke GitHub.
+> ⚠️ **`GEMINI_API_KEY` di shell mengalahkan `.env` dan `--env-file`.** Bila variabel itu sudah ada di komputer Anda, `worker` akan memanggil Gemini sungguhan dan memakai kuota. Kosongkan dulu (PowerShell: `Remove-Item Env:GEMINI_API_KEY`; bash: `unset GEMINI_API_KEY`), atau jalankan tanpa pekerja: `docker compose up -d api web`.
 
-## Target Antarmuka Perintah Lokal (Setelah Dependensi & Implementasi Siap)
-
-Sesuai Draf Teknis 0.1 hlm. 11 (belum akan lulus penuh pada tahap kerangka ini):
+1. Salin `.env.example` menjadi `.env`, ganti semua sandi placeholder, lalu untuk data demo isi `APP_ENV=local`, `ALLOW_DEMO_SEED=true`, dan `DEMO_PASSWORD` (minimal 8 karakter). Jangan commit `.env`.
+2. Jalankan:
 
 ```bash
 docker compose build
@@ -79,7 +69,13 @@ docker compose up -d db
 docker compose run --rm api alembic upgrade head
 docker compose run --rm api python -m app.seed_demo
 docker compose up -d api worker web
+```
+
+3. Masuk dengan akun `distributor`, `toko_a`, `toko_b`, atau `toko_c` di `http://localhost:3000`. API ada di `http://localhost:8000`.
+4. Tes (tanpa `TEST_DATABASE_URL`, tes integrasi dilewati):
+
+```bash
 docker compose run --rm api pytest -q
 ```
 
-Rincian kondisi saat ini dan langkah pengecekan yang aman sekarang ada di [docs/local-setup-and-verification.md](docs/local-setup-and-verification.md).
+Sandi role pekerja hanya diterapkan saat volume database pertama kali dibuat, dan data demo tidak bergeser bila seed dijalankan ulang di hari lain. Rincian, cara menjalankan tes integrasi, dan batas verifikasi ada di [docs/local-setup-and-verification.md](docs/local-setup-and-verification.md).

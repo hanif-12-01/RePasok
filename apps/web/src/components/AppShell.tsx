@@ -1,48 +1,87 @@
-import Link from "next/link";
-import type { ReactNode } from "react";
-import { StatusBadge } from "@/components/StatusBadge";
+"use client";
 
-const NAV_ITEMS = [
-  { href: "/", label: "Beranda" },
-  { href: "/kondisi-toko", label: "1. Kondisi toko" },
-  { href: "/antrean", label: "2. Antrean pasokan" },
-  { href: "/analisis/contoh", label: "3. Analisis agen" },
-  { href: "/usulan/contoh", label: "4. Tinjau usulan" },
-  { href: "/pengesahan/contoh", label: "5. Pengesahan" },
-  { href: "/riwayat", label: "6. Riwayat" },
-] as const;
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
+import { ErrorNotice } from "@/components/Notice";
+import { apiMutate } from "@/lib/api-client";
+import { useAction } from "@/lib/hooks";
+import type { Me, Role } from "@/lib/types";
+
+const NAV_ITEMS: Record<Role, ReadonlyArray<{ href: string; label: string }>> = {
+  STORE: [
+    { href: "/kondisi-toko", label: "Kondisi toko" },
+    { href: "/riwayat", label: "Riwayat" },
+  ],
+  DISTRIBUTOR: [
+    { href: "/antrean", label: "Antrean pasokan" },
+    { href: "/riwayat", label: "Riwayat" },
+  ],
+};
 
 export function AppShell({
   title,
-  screenLabel,
+  me,
   children,
 }: {
   title: string;
-  screenLabel: string;
+  me?: Me;
   children: ReactNode;
 }) {
+  const pathname = usePathname();
+  const logout = useAction();
+
+  function handleLogout() {
+    void logout.run("logout", async () => {
+      await apiMutate("POST", "/auth/logout");
+      window.location.assign("/login");
+    });
+  }
+
   return (
     <div className="shell">
+      <a className="skip-link" href="#konten">
+        Lewati ke konten
+      </a>
       <header className="shell-header">
-        <p className="brand">RePasok — {screenLabel}</p>
-        <nav aria-label="Navigasi kerangka layar">
-          <ul className="nav-list">
-            {NAV_ITEMS.map((item) => (
-              <li key={item.href}>
-                <Link href={item.href}>{item.label}</Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        <div className="header-row">
+          <p className="brand">RePasok</p>
+          {me && (
+            <button
+              type="button"
+              className="button-secondary"
+              onClick={handleLogout}
+              disabled={logout.busy !== null}
+            >
+              {logout.busy ? "Keluar…" : "Keluar"}
+            </button>
+          )}
+        </div>
+        {me && (
+          <>
+            <p className="muted small">
+              {me.role === "STORE" ? `Akun toko ${me.store_id ?? ""}` : "Akun distributor"}
+            </p>
+            <nav aria-label="Navigasi utama">
+              <ul className="nav-list">
+                {NAV_ITEMS[me.role].map((item) => (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      aria-current={pathname === item.href ? "page" : undefined}
+                    >
+                      {item.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          </>
+        )}
       </header>
 
-      <div className="scaffold-banner" role="note">
-        <StatusBadge label="KERANGKA AWAL — BELUM TERHUBUNG" />{" "}
-        Layar ini adalah placeholder struktur sesuai Draf Teknis 0.1. Belum terhubung
-        ke sesi autentikasi, API FastAPI, basis data PostgreSQL, maupun agen Gemini.
-      </div>
-
-      <main>
+      <main id="konten">
+        <ErrorNotice error={logout.error} mutation />
         <h1>{title}</h1>
         {children}
       </main>

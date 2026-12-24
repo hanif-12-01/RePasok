@@ -10,6 +10,21 @@ import uuid
 from fastapi.responses import JSONResponse
 
 
+class ApiError(Exception):
+    """Kesalahan bisnis dengan kode mesin yang stabil."""
+
+    def __init__(self, status_code: int, code: str, message: str) -> None:
+        super().__init__(message)
+        self.status_code = status_code
+        self.code = code
+        self.message = message
+
+
+def not_found() -> ApiError:
+    # Pesan sama untuk "tidak ada" dan "di luar lingkup" agar keberadaan objek tidak bocor.
+    return ApiError(404, "NOT_FOUND", "Objek tidak ditemukan.")
+
+
 def new_trace_id() -> str:
     return f"req-{uuid.uuid4().hex[:12]}"
 
@@ -29,8 +44,5 @@ def not_implemented(endpoint_label: str) -> JSONResponse:
     return error_response(
         status_code=501,
         code="NOT_IMPLEMENTED",
-        message=(
-            f"Setup awal: endpoint '{endpoint_label}' belum diimplementasikan "
-            "(menunggu validasi asumsi, autentikasi, dan koneksi database)."
-        ),
+        message=f"Endpoint '{endpoint_label}' belum diimplementasikan.",
     )

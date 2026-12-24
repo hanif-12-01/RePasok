@@ -1,7 +1,6 @@
 # Konfigurasi proyek Python — RePasok API & Worker (sebelumnya TukarGiliran; Setup Awal)
 # Target awal sesuai Draf Teknis 0.1 hlm. 3.
-# PENTING: Dependensi belum diinstal dan versi belum dikunci (lockfile belum dibuat).
-# Kunci versi terpasang setelah pengujian instalasi pertama berhasil.
+# Versi terpasang dikunci di `uv.lock` (perbarui dengan `uv lock` setelah mengubah dependensi).
 
 [build-system]
 requires = ["setuptools>=75.0"]

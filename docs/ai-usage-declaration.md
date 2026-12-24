@@ -11,3 +11,26 @@
 - **24 Desember 2026, Claude (Claude Code):** menambahkan uji 192 skenario beserta fixture-nya, memperbarui catatan dokumen terkait, dan meng-commit kode domain yang sebelumnya belum tersimpan (tim perlu mencatat siapa/alat apa yang menulis kode domain tersebut).
 - **Hal yang Wajib Ditinjau & Dimiliki Tim:** Logika inti simulasi deterministik, skema final & izin basis data, autentikasi/CSRF, antarmuka pengguna utama, pengujian dengan data resmi, integrasi langsung ke Gemini API, serta seluruh keputusan arsitektur dan klaim pada proposal lomba.
 - **Data:** Seluruh contoh angka pada laporan Draf Teknis 0.1 bersifat sintetis; belum ada data mitra/distributor nyata yang dimasukkan ke repositori.
+
+## Catatan 24 Desember 2026 — Implementasi oleh Agen Claude Code
+
+Beberapa agen Claude Code bekerja paralel atas arahan pengguna, dengan satu agen koordinator. Yang ditulis agen AI:
+
+| Bagian | Isi | Tes otomatis |
+| --- | --- | --- |
+| API, autentikasi, skema | Endpoint sesi/stok/slot/toko/pesanan/analisis, model dan migrasi, hak role pekerja, seed demo, konfigurasi Docker | Tes unit dan integrasi |
+| Agen aplikasi | Pekerja, eksekutor 7 alat, adaptor Gemini, penyimpanan SQL | Tes unit (model tiruan) dan integrasi |
+| Antarmuka web | Layar masuk, Kondisi toko, Antrean pasokan, dan Analisis | Belum ada; tes Playwright masih placeholder yang di-`skip` |
+| Dokumentasi | Pembaruan README dan `docs/` | — |
+
+- **Hasil verifikasi:** `pytest` pada PostgreSQL 17: 163 lulus, 7 dilewati. Agen QA (Claude Code) kemudian meninjau kode, memperbaiki beberapa bug, dan menjalankan alur demo di peramban terhadap API lokal dengan model tiruan.
+- **Belum dibuat:** publikasi usulan, keputusan toko, dan pengesahan pertukaran.
+- **Kewajiban tim:** seluruh kode dan dokumen di atas **masih harus ditinjau**, dan anggota tim harus mampu menjelaskannya sebelum diklaim dalam pengumpulan lomba.
+
+### Eksekusi Gemini langsung yang tidak disengaja
+
+- **Kapan:** 24 Desember 2026, sekitar 06.33–06.34 UTC.
+- **Sebab:** saat memverifikasi Docker, `GEMINI_API_KEY` yang ada di shell mengalahkan `--env-file` tanpa kunci, sehingga layanan `worker` memanggil Gemini sungguhan.
+- **Yang terjadi:** pada database sekali pakai berisi data demo sintetis, model menghasilkan tiga panggilan alat yang berhasil (`read_case`, `find_candidates`, `simulate_pair`), lalu satu permintaan gagal dengan HTTP 504; tugas berakhir `INCOMPLETE` / `TIME_LIMIT`.
+- **Dampak:** memakai kuota pemilik kunci. Tidak ada jadwal yang diubah, tidak ada data nyata yang dikirim, dan kunci tidak dicetak. Container dihentikan dan pemeriksaan berikutnya dijalankan dengan variabel dikosongkan.
+- **Status:** ini **bukan** evaluasi atau demonstrasi integrasi Gemini dan tidak boleh disajikan sebagai bukti mutu.

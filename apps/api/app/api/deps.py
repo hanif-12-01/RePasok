@@ -1,25 +1,25 @@
-"""Kerangka dependency autentikasi sesi, CSRF, dan Idempotency-Key.
+"""Dependency autentikasi sesi, peran, CSRF, dan Idempotency-Key.
 
 Aturan Draf Teknis 0.1 hlm. 8 & 11:
-- Identitas & peran wajib dibaca dari sesi cookie HttpOnly + Secure (bukan dari body klien).
+- Identitas & peran wajib dibaca dari sesi cookie HttpOnly (bukan dari body klien).
 - Wajib perlindungan CSRF untuk mutasi berbasis cookie.
-- Wajib memeriksa kepemilikan pada setiap objek (cegah kebocoran data lintas toko).
-- Wajib header `Idempotency-Key` pada setiap POST dan PATCH.
+- Wajib memeriksa kepemilikan pada setiap objek (dilakukan di tiap endpoint).
+- Wajib header `Idempotency-Key` pada setiap POST dan PATCH bisnis.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+import hmac
 
-from fastapi import Header, HTTPException
+from fastapi import Depends, Header, HTTPException, Request
+from sqlalchemy.orm import Session
 
+from app.api.errors import ApiError
+from app.db import get_api_session
+from app.services.auth import SessionActor, resolve_session
 
-@dataclass(frozen=True)
-class SessionActor:
-    user_id: str
-    distributor_id: str
-    store_id: str | None
-    role: str
+SESSION_COOKIE = "repasok_session"
+MAX_IDEMPOTENCY_KEY_LENGTH = 128
 
 
 def require_idempotency_key(
@@ -30,11 +30,47 @@ def require_idempotency_key(
             status_code=422,
             detail="Header Idempotency-Key wajib diisi pada permintaan POST/PATCH.",
         )
-    return idempotency_key.strip()
+    key = idempotency_key.strip()
+    if len(key) > MAX_IDEMPOTENCY_KEY_LENGTH:
+        raise HTTPException(status_code=422, detail="Header Idempotency-Key terlalu panjang.")
+    return key
 
 
-def require_session_actor() -> SessionActor:
-    """Stub: TODO implementasikan verifikasi cookie sesi HttpOnly + Secure + CSRF."""
-    raise NotImplementedError(
-        "Setup awal: verifikasi sesi & peran pengguna belum diimplementasikan."
-    )
+def require_session_actor(request: Request, db: Session = Depends(get_api_session)) -> SessionActor:
+    token = request.cookies.get(SESSION_COOKIE)
+    actor = resolve_session(db, token) if token else None
+    if actor is None:
+        raise ApiError(401, "UNAUTHORIZED", "Sesi tidak valid atau sudah berakhir. Silakan masuk kembali.")
+    return actor
+
+
+def require_csrf(
+    actor: SessionActor = Depends(require_session_actor),
+    csrf_token: str | None = Header(default=None, alias="X-CSRF-Token"),
+) -> SessionActor:
+    """Wajib dipakai pada setiap mutasi selain login."""
+    if not csrf_token or not hmac.compare_digest(csrf_token.encode(), actor.csrf_token.encode()):
+        raise ApiError(403, "CSRF_INVALID", "Token CSRF tidak ada atau tidak cocok.")
+    return actor
+
+
+def _ensure_role(actor: SessionActor, role: str) -> SessionActor:
+    if actor.role != role:
+        raise ApiError(403, "FORBIDDEN", "Aksi ini di luar peran akun Anda.")
+    return actor
+
+
+def distributor_read(actor: SessionActor = Depends(require_session_actor)) -> SessionActor:
+    return _ensure_role(actor, "DISTRIBUTOR")
+
+
+def distributor_write(actor: SessionActor = Depends(require_csrf)) -> SessionActor:
+    return _ensure_role(actor, "DISTRIBUTOR")
+
+
+def store_read(actor: SessionActor = Depends(require_session_actor)) -> SessionActor:
+    return _ensure_role(actor, "STORE")
+
+
+def store_write(actor: SessionActor = Depends(require_csrf)) -> SessionActor:
+    return _ensure_role(actor, "STORE")

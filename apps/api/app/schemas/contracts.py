@@ -3,9 +3,30 @@
 from __future__ import annotations
 
 from datetime import date, datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import AwareDatetime, BaseModel, Field, StringConstraints
+
+# Batas kolom Integer PostgreSQL; di atas ini ditolak sebagai 422, bukan galat database.
+MAX_INT = 2_147_483_647
+
+Role = Literal["DISTRIBUTOR", "STORE"]
+OrderStatus = Literal["ALLOCATED", "PAID", "LABELED", "LOADED"]
+JobStatus = Literal[
+    "QUEUED",
+    "RUNNING",
+    "WAITING_INPUT",
+    "COMPLETED",
+    "CLOSED",
+    "INCOMPLETE",
+    "FAILED",
+    "CANCELLED",
+]
+
+# Teks tanpa karakter NUL (PostgreSQL menolaknya) dan tanpa spasi tepi.
+Str32 = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=32, pattern=r"^[^\x00]*$")]
+Str64 = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64, pattern=r"^[^\x00]*$")]
+Str128 = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=128, pattern=r"^[^\x00]*$")]
 
 
 class ErrorResponse(BaseModel):
@@ -14,53 +35,168 @@ class ErrorResponse(BaseModel):
     trace_id: str
 
 
+# --- Autentikasi ---
+
+
+class LoginRequest(BaseModel):
+    username: Str64
+    password: str = Field(min_length=1, max_length=256)
+
+
+class AuthResponse(BaseModel):
+    user_id: str
+    role: Role
+    store_id: str | None
+    distributor_id: str
+    csrf_token: str
+
+
+# --- Stok ---
+
+
 class StockCreateRequest(BaseModel):
-    sku: str = Field(min_length=1, max_length=64)
-    available: int = Field(ge=0)
-    capacity: int = Field(gt=0)
-    daily_demand: int = Field(ge=0)
-    unit: str = Field(min_length=1, max_length=32)
+    sku: Str64
+    available: int = Field(ge=0, le=MAX_INT)
+    capacity: int = Field(gt=0, le=MAX_INT)
+    daily_demand: int = Field(ge=0, le=MAX_INT)
+    unit: Str32
+    measured_at: AwareDatetime
+
+
+class StockItem(BaseModel):
+    id: str
+    store_id: str
+    sku: str
+    available: int
+    capacity: int
+    daily_demand: int
+    unit: str
     measured_at: datetime
+    revision: int
+    is_fresh: bool
+
+
+class StockListResponse(BaseModel):
+    items: list[StockItem]
+
+
+# --- Slot & pesanan ---
 
 
 class SlotCreateRequest(BaseModel):
-    route_id: str = Field(min_length=1, max_length=64)
-    service: str = Field(min_length=1, max_length=64)
+    route_id: Str64
+    service: Str64
+    eta_date: date
+    cutoff_at: AwareDatetime
+    cost_idr: int = Field(ge=0, le=MAX_INT)
+
+
+class SlotResponse(BaseModel):
+    id: str
+    distributor_id: str
+    route_id: str
+    service: str
     eta_date: date
     cutoff_at: datetime
-    cost_idr: int = Field(ge=0)
+    cost_idr: int
+    revision: int
+
+
+class SlotListItem(SlotResponse):
+    order_id: str | None
+
+
+class SlotListResponse(BaseModel):
+    items: list[SlotListItem]
+
+
+class StoreItem(BaseModel):
+    store_id: str
+
+
+class StoreListResponse(BaseModel):
+    items: list[StoreItem]
 
 
 class OrderCreateRequest(BaseModel):
-    store_id: str = Field(min_length=1, max_length=64)
-    sku: str = Field(min_length=1, max_length=64)
-    qty: int = Field(gt=0)
-    unit: str = Field(min_length=1, max_length=32)
-    slot_id: str = Field(min_length=1, max_length=64)
+    store_id: Str64
+    sku: Str64
+    qty: int = Field(gt=0, le=MAX_INT)
+    unit: Str32
+    slot_id: Str64
     earliest: date
     latest: date
 
 
 class OrderPatchRequest(BaseModel):
-    # Hak ubah per kolom wajib diperiksa server berdasarkan peran sesi:
+    # Hak ubah per kolom diperiksa server berdasarkan peran sesi:
     # toko -> opt_in; distributor -> label_status.
     opt_in: bool | None = None
-    label_status: str | None = None
-    expected_revision: int = Field(ge=1)
+    label_status: OrderStatus | None = None
+    expected_revision: int = Field(ge=1, le=MAX_INT)
+
+
+class OrderSlot(BaseModel):
+    id: str
+    route_id: str
+    service: str
+    eta_date: date
+    cutoff_at: datetime
+    cost_idr: int
+    revision: int
+
+
+class OrderItem(BaseModel):
+    id: str
+    store_id: str
+    sku: str
+    qty: int
+    unit: str
+    status: str
+    revision: int
+    opt_in: bool
+    earliest: date
+    latest: date
+    slot: OrderSlot
+
+
+class OrderListResponse(BaseModel):
+    items: list[OrderItem]
+
+
+# --- Analisis ---
 
 
 class AnalysisCreateRequest(BaseModel):
-    order_id: str = Field(min_length=1, max_length=64)
-    goal: str = Field(min_length=1, max_length=128)
+    order_id: Str64
+    goal: Str128
+
+
+class AnalysisCreateResponse(BaseModel):
+    job_id: str
+    status: JobStatus
+
+
+class ToolEvent(BaseModel):
+    seq: int
+    tool: str
+    result_code: str
+    occurred_at: datetime
 
 
 class AnalysisStatusResponse(BaseModel):
     job_id: str
+    order_id: str
     status: str
     stage: str | None = None
-    tools: list[dict[str, Any]] = Field(default_factory=list)
+    tools: list[ToolEvent] = Field(default_factory=list)
     reason_code: str | None = None
     proposal_id: str | None = None
+    # Status usulan saat ini (mis. DRAFT atau STALE); tugas yang selesai tidak berubah.
+    proposal_state: str | None = None
+
+
+# --- Usulan (endpoint masih 501) ---
 
 
 class ProposalDecisionRequest(BaseModel):

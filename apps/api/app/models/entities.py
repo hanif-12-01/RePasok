@@ -1,12 +1,12 @@
-"""Draf entitas SQLAlchemy berdasarkan Draf Teknis 0.1 hlm. 7.
+"""Entitas SQLAlchemy berdasarkan Draf Teknis 0.1 hlm. 7.
 
-Catatan penting:
-- Berkas ini belum pernah diuji terhadap PostgreSQL 17 dan belum dipakai untuk migrasi aktif.
-- TODO sebelum finalisasi:
-  1. Verifikasi isolasi data per sesi penguji demo (apakah tambah `sandbox_session_id`).
-  2. Verifikasi tabel konversi satuan SKU (`unit_conversions`) jika dibutuhkan.
-  3. Verifikasi strategi retensi `audit_events` dan `requests`.
-  4. Pastikan `orders.slot_id` memiliki constraint UNIQUE `DEFERRABLE` di migrasi.
+Harus selaras dengan `migrations/versions/0001_initial_schema.py`; kesamaannya diperiksa di
+`tests/unit/test_api_schema.py` (DDL offline) dan `tests/integration` (PostgreSQL nyata).
+
+TODO sebelum rilis:
+- Verifikasi isolasi data per sesi penguji demo (apakah tambah `sandbox_session_id`).
+- Verifikasi tabel konversi satuan SKU (`unit_conversions`) jika dibutuhkan.
+- Verifikasi strategi retensi `audit_events` dan `requests`.
 """
 
 from __future__ import annotations
@@ -32,11 +32,34 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.models.base import Base
 
 
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    username: Mapped[str] = mapped_column(String(64), nullable=False)
+    password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+    __table_args__ = (UniqueConstraint("username", name="uq_users_username"),)
+
+
+class AuthSession(Base):
+    """Sesi login. Hanya hash token yang disimpan; token asli hanya ada di cookie."""
+
+    __tablename__ = "sessions"
+
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[str] = mapped_column(String(64), ForeignKey("users.id"), nullable=False, index=True)
+    csrf_token: Mapped[str] = mapped_column(String(64), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
 class Membership(Base):
     __tablename__ = "memberships"
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
-    user_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    user_id: Mapped[str] = mapped_column(String(64), ForeignKey("users.id"), nullable=False, index=True)
     distributor_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
     store_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
     role: Mapped[str] = mapped_column(String(32), nullable=False)
@@ -44,7 +67,14 @@ class Membership(Base):
 
     __table_args__ = (
         CheckConstraint("role IN ('DISTRIBUTOR', 'STORE')", name="valid_role"),
-        UniqueConstraint("user_id", "distributor_id", "store_id", name="uq_membership_scope"),
+        # NULLS NOT DISTINCT: distributor (store_id NULL) tidak boleh terdaftar ganda.
+        UniqueConstraint(
+            "user_id",
+            "distributor_id",
+            "store_id",
+            name="uq_membership_scope",
+            postgresql_nulls_not_distinct=True,
+        ),
     )
 
 
@@ -77,6 +107,7 @@ class StockSnapshot(Base):
     available: Mapped[int] = mapped_column(Integer, nullable=False)
     capacity: Mapped[int] = mapped_column(Integer, nullable=False)
     daily_demand: Mapped[int] = mapped_column(Integer, nullable=False)
+    unit: Mapped[str] = mapped_column(String(32), nullable=False)
     measured_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     revision: Mapped[int] = mapped_column(Integer, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
@@ -115,15 +146,18 @@ class Order(Base):
     sku: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
     qty: Mapped[int] = mapped_column(Integer, nullable=False)
     unit: Mapped[str] = mapped_column(String(32), nullable=False)
-    # Catatan: keunikan slot_id dideklarasikan DEFERRABLE pada migrasi PostgreSQL.
     slot_id: Mapped[str] = mapped_column(String(64), ForeignKey("slots.id"), nullable=False)
     status: Mapped[str] = mapped_column(String(32), nullable=False)
     revision: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
-    opt_in: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    opt_in: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
     earliest: Mapped[date] = mapped_column(Date, nullable=False)
     latest: Mapped[date] = mapped_column(Date, nullable=False)
 
     __table_args__ = (
+        # DEFERRABLE agar dua slot dapat ditukar dalam satu transaksi (SET CONSTRAINTS ... DEFERRED).
+        UniqueConstraint("slot_id", name="uq_orders_slot_id", deferrable=True, initially="IMMEDIATE"),
         CheckConstraint("qty > 0", name="positive_qty"),
         CheckConstraint("earliest <= latest", name="valid_window"),
         CheckConstraint("revision >= 1", name="positive_revision"),
@@ -136,10 +170,12 @@ class AgentJob(Base):
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
     order_id: Mapped[str] = mapped_column(String(64), ForeignKey("orders.id"), nullable=False)
     goal: Mapped[str] = mapped_column(String(128), nullable=False)
+    # Versi data pesanan jangkar saja (lihat app/services/job_versioning.py).
+    # Versi pasangan disimpan per baris di simulation_runs.input_version.
     input_version: Mapped[str] = mapped_column(String(128), nullable=False)
     status: Mapped[str] = mapped_column(String(32), nullable=False)
     lease_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
     trace_id: Mapped[str] = mapped_column(String(64), nullable=False)
     proposal_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     result_code: Mapped[str | None] = mapped_column(String(64), nullable=True)
@@ -183,6 +219,8 @@ class SimulationRun(Base):
     snapshot_ids: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
     slot_versions: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
     policy_version: Mapped[str] = mapped_column(String(32), nullable=False)
+    # Hasil domain.versioning.compute_input_version untuk pasangan yang disimulasikan.
+    input_version: Mapped[str] = mapped_column(String(128), nullable=False)
     metrics: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
     swap_class: Mapped[str] = mapped_column(String(16), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
@@ -219,7 +257,7 @@ class Hold(Base):
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
     order_id: Mapped[str] = mapped_column(String(64), ForeignKey("orders.id"), nullable=False)
     proposal_id: Mapped[str] = mapped_column(String(64), ForeignKey("proposals.id"), nullable=False)
-    active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default=text("true"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     released_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
@@ -248,6 +286,20 @@ class Decision(Base):
         CheckConstraint("choice IN ('APPROVE', 'REJECT')", name="valid_decision_choice"),
         UniqueConstraint("proposal_id", "revision", "party_id", name="uq_decision_per_party_rev"),
     )
+
+
+class InputRequest(Base):
+    """Pertanyaan data yang dibuat alat `request_input` saat tugas berstatus WAITING_INPUT."""
+
+    __tablename__ = "input_requests"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    job_id: Mapped[str] = mapped_column(String(64), ForeignKey("agent_jobs.id"), nullable=False, index=True)
+    store_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    field: Mapped[str] = mapped_column(String(64), nullable=False)
+    reason_code: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    answered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class AuditEvent(Base):

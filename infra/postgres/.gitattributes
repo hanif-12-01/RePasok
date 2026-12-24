@@ -1,0 +1,2 @@
+# Skrip init dijalankan di container Linux; akhir baris CRLF akan merusaknya.
+*.sh text eol=lf
