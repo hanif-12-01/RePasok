@@ -24,7 +24,7 @@ Perintah dijalankan dari akar repositori kecuali disebut lain.
 
 | Pemeriksaan | Hasil |
 | --- | --- |
-| `pytest` dengan PostgreSQL 17 (`TEST_DATABASE_URL`) | **163 lulus, 7 dilewati** (7 = matriks placeholder pengesahan) |
+| `pytest` dengan PostgreSQL 17 (`TEST_DATABASE_URL`) | **178 lulus, 3 dilewati** (3 = sisa matriks uji integrasi yang belum ditulis) |
 | `docker compose build` untuk `api` dan `worker` | Berhasil |
 | `db` → `alembic upgrade head` → seed → `api` | Berhasil; `api` berstatus healthy |
 | Uji HTTP singkat ke `api` di Docker (login, daftar data, antre analisis, CSRF, peran) | Sesuai harapan |
