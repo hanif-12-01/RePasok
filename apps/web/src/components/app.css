@@ -1,0 +1,480 @@
+/* Layar operasional. Semua aturan di dalam .app supaya landing tidak ikut berubah. */
+.app {
+  --ink: #16362c;
+  --muted: #52645c;
+  --line: #d8ded4;
+  --control: #6f8077;
+  --ok: #125c42;
+  --ok-bg: #e0efe0;
+  --wait: #7a4510;
+  --wait-bg: #fbe9d2;
+  --bad: #96302a;
+  --bad-bg: #f9e3e0;
+
+  min-height: 100vh;
+  color: var(--ink);
+
+  a {
+    color: inherit;
+    text-underline-offset: 3px;
+  }
+
+  :focus-visible {
+    outline: 3px solid #187d59;
+    outline-offset: 3px;
+  }
+
+  h1 {
+    margin: 0 0 20px;
+    font-size: clamp(28px, 4vw, 38px);
+    letter-spacing: -0.035em;
+    line-height: 1.1;
+  }
+
+  h2 {
+    margin: 0 0 12px;
+    font-size: 20px;
+    letter-spacing: -0.02em;
+  }
+
+  h3 {
+    margin: 0;
+    font-size: 18px;
+    overflow-wrap: anywhere;
+  }
+
+  p {
+    margin: 0 0 12px;
+  }
+
+  > header {
+    background: #102923;
+    color: #f6f7ef;
+  }
+
+  > header :focus-visible {
+    outline-color: #b8ed90;
+  }
+
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 28px;
+    max-width: 920px;
+    min-height: 64px;
+    margin: 0 auto;
+    padding: 0 20px;
+  }
+
+  .brand {
+    padding: 12px 0;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    text-decoration: none;
+  }
+
+  nav ul {
+    display: flex;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  nav a {
+    display: block;
+    padding: 11px 12px;
+    border-radius: 10px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  nav a:hover {
+    background: rgba(246, 247, 239, 0.1);
+  }
+
+  nav a[aria-current] {
+    background: #b8ed90;
+    color: #102923;
+  }
+
+  .account {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-left: auto;
+    font-size: 15px;
+  }
+
+  .account button {
+    border-color: rgba(246, 247, 239, 0.45);
+    background: transparent;
+    color: inherit;
+  }
+
+  main {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 32px 20px 64px;
+  }
+
+  .skip-link {
+    position: absolute;
+    left: -9999px;
+  }
+
+  .skip-link:focus {
+    top: 8px;
+    left: 8px;
+    z-index: 1;
+    padding: 8px 16px;
+    background: #fff;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .card {
+    margin: 0 0 16px;
+    padding: 20px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: #fff;
+  }
+
+  .card > :last-child {
+    margin-bottom: 0;
+  }
+
+  .narrow {
+    max-width: 420px;
+  }
+
+  .card-head,
+  .section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    margin-bottom: 12px;
+  }
+
+  .section-head h2 {
+    margin: 0;
+  }
+
+  .stack {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .card .stack > li + li {
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+  }
+
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 12px 24px;
+    margin: 0 0 16px;
+  }
+
+  .facts dt {
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  .facts dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .big {
+    font-size: clamp(19px, 3.4vw, 26px);
+    letter-spacing: -0.02em;
+  }
+
+  .field {
+    display: block;
+    margin-bottom: 14px;
+  }
+
+  .field > span {
+    display: block;
+    margin-bottom: 4px;
+    font-weight: 600;
+  }
+
+  input,
+  select,
+  button,
+  .button {
+    min-height: 46px;
+    border-radius: 12px;
+    font: inherit; /* 16px, jadi ponsel tidak memperbesar halaman saat mengisi */
+  }
+
+  .field input,
+  .field select {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1.5px solid var(--control);
+    background: #fff;
+    color: inherit;
+  }
+
+  button,
+  .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 18px;
+    border: 1.5px solid var(--control);
+    background: #fff;
+    font-weight: 700;
+    text-decoration: none;
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .primary {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: #f6f7ef;
+  }
+
+  .primary:hover:not(:disabled) {
+    background: #0f261f;
+  }
+
+  button:disabled {
+    border-color: transparent;
+    background: #dfe4da;
+    color: #52645c;
+    cursor: not-allowed;
+  }
+
+  .actions,
+  .inline-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px;
+  }
+
+  .inline-form .field {
+    flex: 1 1 200px;
+    margin: 0;
+  }
+
+  .check {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 46px;
+  }
+
+  .check input {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    min-height: 0;
+    accent-color: var(--ok);
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 8px;
+    background: #e7ecdf;
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .badge[data-tone="ok"] {
+    background: var(--ok-bg);
+    color: var(--ok);
+  }
+
+  .badge[data-tone="wait"] {
+    background: var(--wait-bg);
+    color: var(--wait);
+  }
+
+  .badge[data-tone="bad"] {
+    background: var(--bad-bg);
+    color: var(--bad);
+  }
+
+
+  .state {
+    margin-bottom: 20px;
+  }
+
+  .state .badge {
+    margin-bottom: 8px;
+    font-size: 17px;
+  }
+
+  .notice {
+    margin: 0 0 14px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    background: var(--wait-bg);
+    color: #4d2b08;
+    overflow-wrap: anywhere;
+  }
+
+  .notice[data-tone="bad"] {
+    background: var(--bad-bg);
+    color: #6a1f1a;
+  }
+
+  .notice[data-tone="ok"] {
+    background: var(--ok-bg);
+    color: #0d4431;
+  }
+
+  .notice p {
+    margin: 0 0 6px;
+  }
+
+  .notice .muted {
+    color: inherit;
+  }
+
+  .muted {
+    color: var(--muted);
+    font-size: 15px;
+  }
+
+  summary {
+    padding: 11px 0;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .card > details {
+    margin-top: 8px;
+  }
+
+  details.card {
+    padding-block: 8px;
+  }
+
+  details form + form {
+    margin-top: 28px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+
+  caption {
+    padding-bottom: 8px;
+    color: var(--muted);
+    text-align: left;
+  }
+
+  th,
+  td {
+    padding: 10px 12px 10px 0;
+    border-top: 1px solid var(--line);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  tbody th {
+    font-weight: 500;
+  }
+
+  .events {
+    margin: 0 0 12px;
+    padding: 0;
+    list-style: none;
+  }
+
+  .events li {
+    display: grid;
+    gap: 2px;
+    padding: 12px 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .events time {
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  .checks {
+    margin: 0 0 14px;
+    padding: 0;
+    list-style: none;
+  }
+
+  .checks li {
+    position: relative;
+    padding: 0 0 14px 34px;
+  }
+
+  .checks li::before {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 0;
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--control);
+    border-radius: 50%;
+  }
+
+  .checks li[data-done="true"]::before {
+    border-color: var(--ok);
+    background: radial-gradient(circle, var(--ok) 0 5px, transparent 6px);
+  }
+
+  @media (max-width: 640px) {
+    .bar {
+      padding: 6px 16px 10px;
+    }
+
+    .account {
+      order: 1;
+    }
+
+    nav {
+      order: 2;
+      flex-basis: 100%;
+    }
+
+    nav a {
+      padding: 11px 10px;
+    }
+
+    main {
+      padding: 24px 16px 56px;
+    }
+
+    .card {
+      padding: 16px;
+    }
+
+    .actions button {
+      flex: 1 1 130px;
+    }
+  }
+}

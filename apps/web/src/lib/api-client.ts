@@ -93,7 +93,7 @@ async function send<T>(path: string, options: RequestOptions): Promise<T> {
   if (!response.ok) {
     if (response.status === 401 && !options.anonymous) {
       // Muat ulang penuh agar data sesi lama di memori ikut terbuang.
-      window.location.assign("/login");
+      window.location.assign(`/login?lanjut=${encodeURIComponent(window.location.pathname)}`);
     }
     const payload = data as Partial<ApiErrorPayload> | undefined;
     throw new ApiClientError(response.status, {

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
 import { Fragment } from "react";
 import styles from "@/app/landing.module.css";
 import { DecisionDemo } from "@/components/landing/DecisionDemo";
@@ -9,9 +8,8 @@ import HeroExperience from "@/components/landing/HeroExperience";
 import { ProblemNarrative } from "@/components/landing/ProblemNarrative";
 import { ScheduleLab } from "@/components/landing/ScheduleLab";
 import { SiteHeader } from "@/components/landing/SiteHeader";
+import { appFont } from "@/lib/font";
 import { SCENARIOS, totals } from "@/lib/landing";
-
-const font = Plus_Jakarta_Sans({ subsets: ["latin"], display: "swap" });
 
 export const metadata: Metadata = {
   title: "RePasok: barang tiba sebelum rak kosong",
@@ -38,7 +36,7 @@ export default function LandingPage() {
   const after = totals(ab, "proposed");
 
   return (
-    <div className={`${styles.page} ${font.className}`}>
+    <div className={`${styles.page} ${appFont.className}`}>
       <a href="#utama" className={styles.skip}>
         Langsung ke isi
       </a>

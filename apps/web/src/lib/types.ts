@@ -95,7 +95,11 @@ export interface AnalysisStatusPayload {
   tools: ToolLogEntry[];
   reason_code?: string | null;
   proposal_id?: string | null;
-  proposal_state?: string | null;
+  proposal_state?: ProposalState | null;
+  replacement_job_id: string | null;
+  /** "MOCK" = model tiruan, bukan Gemini. */
+  model_mode: string | null;
+  pending_inputs: { store_id: string; reason_code: string }[];
 }
 
 export type ProposalState =
@@ -136,6 +140,7 @@ export interface StoreImpact extends ScheduleProposal {
 /** my_impact untuk distributor: tanpa angka stok. */
 export interface DistributorImpact {
   orders: (ScheduleProposal & { store_id: string; decision: DecisionChoice | null })[];
+  job_id: string;
   swap_class: string;
   reason_code: string | null;
   cost_change_idr: number;
@@ -147,6 +152,10 @@ export interface ProposalSummary<Impact = StoreImpact | DistributorImpact> {
   state: ProposalState;
   expires_at: string | null;
   my_impact: Impact;
+}
+
+export interface ProposalListItem extends ProposalSummary {
+  published_at: string | null;
 }
 
 export interface ProposalDecisionResult {
