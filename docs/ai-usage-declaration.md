@@ -24,7 +24,8 @@ Beberapa agen Claude Code bekerja paralel atas arahan pengguna, dengan satu agen
 | Dokumentasi | Pembaruan README dan `docs/` | — |
 
 - **Hasil verifikasi:** `pytest` pada PostgreSQL 17: 163 lulus, 7 dilewati. Agen QA (Claude Code) kemudian meninjau kode, memperbaiki beberapa bug, dan menjalankan alur demo di peramban terhadap API lokal dengan model tiruan, saat layar tersebut masih ada.
-- **Belum dibuat:** publikasi usulan, keputusan toko, dan pengesahan pertukaran.
+- **Alur persetujuan (menyusul pada hari yang sama):** Claude (Claude Code) menulis publikasi usulan, keputusan toko, pengesahan atomik, riwayat, kontrak dan tipe web terkait, tes integrasinya, serta memperbarui README, atas permintaan anggota tim. Belum ada tinjauan manusia.
+- **Pernyataan tim:** anggota tim menyampaikan kepada asisten bahwa pengerjaan oleh AI diperbolehkan pada lomba ini. Konfirmasi tertulis dari panitia belum dicatat di sini.
 - **Kewajiban tim:** seluruh kode dan dokumen di atas **masih harus ditinjau**, dan anggota tim harus mampu menjelaskannya sebelum diklaim dalam pengumpulan lomba.
 
 ### Eksekusi Gemini langsung yang tidak disengaja

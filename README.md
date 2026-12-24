@@ -2,25 +2,74 @@
 
 # RePasok
 
-Proyek **RePasok** *(sebelumnya TukarGiliran)* untuk **GDGoC IPB Software Development Tech League 2026**, disusun berdasarkan laporan sumber **TukarGiliran / Draf Teknis 0.1** (23 Desember 2026).
+**Menukar dua jadwal penerimaan barang antar toko, tanpa membuat salah satu toko kehabisan stok atau menerima barang melebihi kapasitasnya.**
 
-Repositori target: `https://github.com/hanif-12-01/RePasok`
+RePasok *(sebelumnya TukarGiliran)* adalah proyek untuk **GDGoC IPB Software Development Tech League 2026**. Pelanggan utamanya distributor antarpulau yang melayani toko daring independen. Distributor mengendalikan alokasi barang sebelum label pengiriman dibuat, dan kedua toko menentukan sendiri apakah bersedia menerima tanggal baru. Agen AI memeriksa kondisi dan mencari jalan keluar; manusia yang memutuskan.
 
-> **Status per 24 Desember 2026: fondasi MVP — alur pertukaran belum utuh**
->
-> - **Ada:** autentikasi, stok, slot, toko, pesanan, antrean analisis, simulasi 7 hari, pekerja agen yang menghasilkan draf usulan, serta klien API dan tipe untuk web.
-> - **UI belum dikerjakan:** layar di `apps/web` masih kerangka; desain dan isinya dibuat tim.
-> - **Terverifikasi:** `pytest` pada PostgreSQL 17 — **163 lulus, 7 dilewati**. Di Docker Compose: build, database, migrasi, seed, dan `api`.
-> - **Belum dibuat:** publikasi usulan, keputusan toko, pengesahan pertukaran, dan riwayat (endpoint `/api/v1/proposals/*` mengembalikan `501`).
-> - **Belum diuji:** layanan Compose `web` dan `worker` jangka panjang, perangkat fisik, dan **belum ada evaluasi Gemini langsung yang disengaja**.
+## Kasus yang Diselesaikan
 
-## Tujuan Produk (Versi Pertama)
+Dua toko masing-masing memesan 20 unit barang yang sama. Toko A perlu barang lebih cepat, sedangkan ruang Toko B terbatas. Kiriman tiba setelah penjualan harian. *Seluruh angka bersifat sintetis.*
 
-Menukar dua jadwal penerimaan barang antar toko tanpa menyebabkan kekurangan stok atau kelebihan kapasitas rak di salah satu toko. Distributor mengendalikan alokasi sebelum label pengiriman dibuat; kedua toko memutuskan sendiri apakah bersedia menerima tanggal baru.
+| Toko dan stok awal | Jadwal awal | Jika giliran ditukar |
+| --- | --- | --- |
+| A, stok 12 dari 30 | Tiba hari ke-6. Permintaan 4 unit/hari menyisakan 12 unit tak terpenuhi. | Tiba hari ke-2. Stok setelah penerimaan 24 unit; permintaan tujuh hari terpenuhi. |
+| B, stok 30 dari 40 | Tiba hari ke-2. Permintaan 2 unit/hari membuat stok saat tiba 46 unit. | Tiba hari ke-6. Stok setelah penerimaan 38 unit; masih ada ruang 2 unit. |
+
+## Fitur Utama
+
+| Kemampuan | Yang dilakukan sistem |
+| --- | --- |
+| Data toko | Toko memasukkan stok, kapasitas, permintaan, dan waktu pembaruan. Distributor mencatat pesanan dan kesempatan kirim. |
+| Pemantauan | Saat data berubah, usulan yang sudah tidak berlaku ditandai dan analisis diulang. |
+| Pencarian pasangan | Pesanan setara disaring, dua jadwal dibandingkan, dan empat kemungkinan keterlambatan diuji. |
+| Persetujuan | Kedua toko memberi keputusan sendiri; distributor mengesahkan pertukaran. |
+| Riwayat | Data yang dipakai, alat yang dipanggil, alasan berhenti, serta jadwal sebelum dan sesudah perubahan dapat diperiksa. |
+
+Setiap pihak hanya melihat keputusan yang perlu diambil dan dampaknya bagi dirinya. Stok rinci hanya terlihat oleh toko pemiliknya.
+
+## Cara Menentukan Pertukaran yang Layak
+
+Pesanan disaring dulu: distributor, SKU, satuan, jumlah, layanan, biaya, dan rute harus sama; tanggal tiba berbeda; keduanya belum berlabel; dan tanggal baru masuk rentang penerimaan masing-masing toko. Setiap jadwal lalu diuji pada empat skenario keterlambatan (tidak ada, A, B, keduanya).
+
+| Kelas | Aturan |
+| --- | --- |
+| `FAIL` | Jadwal usulan normal sudah menimbulkan kekurangan atau kelebihan kapasitas. |
+| `FRAGILE` | Aman bila tepat waktu, gagal bila ada yang terlambat satu hari. Usulan ditahan. |
+| `PASS` | Keempat skenario aman, dan jadwal awal memang berisiko. Hanya kelas ini yang diusulkan. |
+
+## Peran Agen dan Manusia
+
+Agen (Gemini) memilih langkah penyelidikan dari tujuh alat yang diizinkan, dengan batas dua kandidat, sepuluh panggilan alat, dan 60 detik kerja aktif. Perhitungan stok dan kelayakan dilakukan kode biasa, bukan model. Model tidak bisa menyetujui, menukar jadwal, membayar, atau mengirim pesan.
+
+```text
+DRAFT  ->  PENDING  ->  READY  ->  COMMITTED
+(agen)     (terbit)     (dua toko   (distributor mengesahkan;
+                         setuju)     server memeriksa ulang)
+
+Usulan berhenti sebagai REJECTED, EXPIRED, atau STALE bila ditolak,
+kedaluwarsa, atau data sumbernya berubah.
+```
+
+> **Asumsi yang belum dikonfirmasi:** apakah dua pesanan yang sudah dibayar masih boleh bertukar jadwal sebelum label dibuat. Sampai ada jawaban distributor, hanya pesanan `ALLOCATED` yang boleh ditukar.
+
+## Status
+
+- **Sudah ada di API:** autentikasi, stok, slot, pesanan, analisis agen, penerbitan usulan, keputusan toko, pengesahan, dan riwayat.
+- **Belum ada:** antarmuka web (layar di `apps/web` masih kerangka) dan *deployment*.
+- **Belum diuji:** Gemini sungguhan secara sengaja. Tes agen memakai model tiruan.
+
+## Arsitektur dan Tech Stack
+
+```text
+Next.js  <->  FastAPI  <->  PostgreSQL  <->  Pekerja Python  <->  Gemini API
+(web)         (sesi, data,  (jadwal,         (pengendali agen)    (memilih alat)
+               keputusan)    tugas, audit)          |
+                                              Mesin simulasi
+```
+
+Next.js 16 dan TypeScript (Node.js 22) · Python 3.12, FastAPI, Pydantic 2 · PostgreSQL 17 dan Alembic · Google Gen AI SDK. Hanya API pengesahan yang boleh mengganti alokasi; pekerja tidak punya izin database untuk mengubah jadwal.
 
 ## Struktur Repositori
-
-Mengikuti tata letak pada Draf Teknis 0.1 (hlm. 3 dan 11):
 
 ```text
 .
@@ -29,34 +78,26 @@ Mengikuti tata letak pada Draf Teknis 0.1 (hlm. 3 dan 11):
 ├── infra/postgres/init/         # Login role least-privilege pekerja
 ├── docs/                        # Arsitektur, kontrak, asumsi, verifikasi, deklarasi AI
 └── apps/
-    ├── api/                     # Python 3.12, FastAPI, Pydantic 2 (dikunci di uv.lock)
+    ├── api/                     # FastAPI (dependensi dikunci di uv.lock)
     │   ├── app/
     │   │   ├── api/             # Router /api/v1, sesi, CSRF, error
     │   │   ├── models/          # Model SQLAlchemy
     │   │   ├── schemas/         # Kontrak Pydantic
-    │   │   ├── services/        # Autentikasi, idempotency, perubahan data
+    │   │   ├── services/        # Autentikasi, idempotency, alur persetujuan
     │   │   ├── domain/          # Simulasi 7 hari, kelayakan, peringkat
     │   │   └── agent/           # Pekerja dan 7 alat agen (Gemini)
-    │   ├── migrations/          # Alembic 0001 dan 0002
+    │   ├── migrations/          # Alembic
     │   └── tests/               # pytest: unit dan integrasi PostgreSQL
-    └── web/                     # Next.js 16, TypeScript, Node.js 22
+    └── web/                     # Next.js
         ├── src/app/             # Kerangka layar (UI belum dikerjakan)
         ├── src/components/      # AppShell dan StatusBadge
         ├── src/lib/             # Klien API dan tipe
         └── e2e/                 # Playwright (masih kerangka, dilewati)
 ```
 
-## Dokumentasi Utama
-
-- [docs/architecture.md](docs/architecture.md) — Batas arsitektur, pemisahan hak akses `api` vs `worker`, dan peta komponen.
-- [docs/api-contract.md](docs/api-contract.md) — Daftar kontrak `/api/v1`, kebijakan `Idempotency-Key`, dan format kesalahan.
-- [docs/data-model.md](docs/data-model.md) — Entitas PostgreSQL minimum, aturan versi input, dan siklus status usulan.
-- [docs/agent-and-simulation.md](docs/agent-and-simulation.md) — Kontrak 7 alat agen, batas penghentian, konvensi simulasi 7 hari, dan status berkas uji.
-- [docs/assumptions-and-open-questions.md](docs/assumptions-and-open-questions.md) — Asumsi bisnis/teknis yang **wajib** divalidasi sebelum implementasi inti.
-- [docs/local-setup-and-verification.md](docs/local-setup-and-verification.md) — Kontrak perintah lokal yang dituju dan verifikasi tanpa instalasi.
-- [docs/ai-usage-declaration.md](docs/ai-usage-declaration.md) — Catatan draf deklarasi penggunaan AI sesuai ketentuan lomba.
-
 ## Menjalankan Secara Lokal
+
+Prasyarat: Docker dengan Compose.
 
 > ⚠️ **`GEMINI_API_KEY` di shell mengalahkan `.env` dan `--env-file`.** Bila variabel itu sudah ada di komputer Anda, `worker` akan memanggil Gemini sungguhan dan memakai kuota. Kosongkan dulu (PowerShell: `Remove-Item Env:GEMINI_API_KEY`; bash: `unset GEMINI_API_KEY`), atau jalankan tanpa pekerja: `docker compose up -d api web`.
 
@@ -71,7 +112,7 @@ docker compose run --rm api python -m app.seed_demo
 docker compose up -d api worker web
 ```
 
-3. API ada di `http://localhost:8000` (dokumentasi interaktif di `/docs`). Akun demo: `distributor`, `toko_a`, `toko_b`, `toko_c`. Halaman masuk di web belum dibuat.
+3. API ada di `http://localhost:8000` (dokumentasi interaktif di `/docs`). Halaman masuk di web belum dibuat.
 4. Tes (tanpa `TEST_DATABASE_URL`, tes integrasi dilewati):
 
 ```bash
@@ -79,3 +120,49 @@ docker compose run --rm api pytest -q
 ```
 
 Sandi role pekerja hanya diterapkan saat volume database pertama kali dibuat, dan data demo tidak bergeser bila seed dijalankan ulang di hari lain. Rincian, cara menjalankan tes integrasi, dan batas verifikasi ada di [docs/local-setup-and-verification.md](docs/local-setup-and-verification.md).
+
+## Variabel Lingkungan
+
+Semua contoh ada di [.env.example](.env.example).
+
+| Variabel | Kegunaan |
+| --- | --- |
+| `APP_ENV`, `ALLOW_DEMO_SEED`, `DEMO_PASSWORD` | Mode lokal dan data demo |
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `DATABASE_URL` | Database untuk API |
+| `WORKER_DB_PASSWORD`, `WORKER_DATABASE_URL` | Role pekerja dengan hak terbatas |
+| `SESSION_SECRET`, `ALLOWED_ORIGINS` | Sesi dan CORS |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | Hanya untuk proses `worker` |
+| `DEFAULT_TIMEZONE`, `POLICY_VERSION` | Tanggal lokal dan versi aturan |
+| `API_INTERNAL_URL`, `NEXT_PUBLIC_API_PREFIX` | Sambungan web ke API |
+
+## Akun Demo
+
+| Akun | Peran |
+| --- | --- |
+| `distributor` | Menjalankan analisis, menerbitkan, dan mengesahkan |
+| `toko_a`, `toko_b`, `toko_c` | Menyetujui atau menolak untuk tokonya |
+
+Sandinya adalah nilai `DEMO_PASSWORD` yang Anda isi sendiri. Akun untuk juri belum tersedia karena belum ada *deployment*.
+
+## Contoh Penggunaan
+
+Alur satu pertukaran lewat API (setiap permintaan yang mengubah data memakai cookie sesi, `X-CSRF-Token`, dan `Idempotency-Key`):
+
+1. Distributor: `POST /api/v1/analyses` dengan `{"order_id": "PO-A", "goal": "Cari jadwal aman"}`.
+2. Distributor: `GET /api/v1/analyses/{id}` sampai muncul `proposal_id` (perlu `worker` dan `GEMINI_API_KEY`).
+3. Distributor: `POST /api/v1/proposals/{id}/publish` dengan `{"revision": 1}`.
+4. Toko A dan B: `POST /api/v1/proposals/{id}/decisions` dengan `{"revision": 1, "choice": "APPROVE"}`.
+5. Distributor: `POST /api/v1/proposals/{id}/commit` dengan `{"revision": 1}`, lalu `GET /api/v1/proposals/{id}/history`.
+
+## Dokumentasi
+
+- [docs/architecture.md](docs/architecture.md): batas arsitektur dan hak akses `api` serta `worker`.
+- [docs/api-contract.md](docs/api-contract.md): kontrak `/api/v1`, `Idempotency-Key`, dan format kesalahan.
+- [docs/data-model.md](docs/data-model.md): entitas, versi input, dan siklus status usulan.
+- [docs/agent-and-simulation.md](docs/agent-and-simulation.md): tujuh alat agen dan konvensi simulasi.
+- [docs/assumptions-and-open-questions.md](docs/assumptions-and-open-questions.md): asumsi yang masih harus divalidasi.
+- [docs/ai-usage-declaration.md](docs/ai-usage-declaration.md): catatan penggunaan AI sesuai ketentuan lomba.
+
+## Lisensi dan Ucapan Terima Kasih
+
+Lisensi belum ditentukan oleh tim. Proyek memakai FastAPI, Pydantic, SQLAlchemy, Alembic, PostgreSQL, Next.js, dan Google Gen AI SDK. Penggunaan alat bantu AI dicatat di [deklarasi AI](docs/ai-usage-declaration.md).
