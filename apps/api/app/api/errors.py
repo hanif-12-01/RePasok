@@ -13,11 +13,14 @@ from fastapi.responses import JSONResponse
 class ApiError(Exception):
     """Kesalahan bisnis dengan kode mesin yang stabil."""
 
-    def __init__(self, status_code: int, code: str, message: str) -> None:
+    def __init__(
+        self, status_code: int, code: str, message: str, headers: dict[str, str] | None = None
+    ) -> None:
         super().__init__(message)
         self.status_code = status_code
         self.code = code
         self.message = message
+        self.headers = headers
 
 
 def not_found() -> ApiError:
@@ -29,9 +32,20 @@ def new_trace_id() -> str:
     return f"req-{uuid.uuid4().hex[:12]}"
 
 
-def error_response(status_code: int, code: str, message: str, trace_id: str | None = None) -> JSONResponse:
+def rate_limited(message: str, retry_after: int) -> ApiError:
+    return ApiError(429, "RATE_LIMITED", message, {"Retry-After": str(retry_after)})
+
+
+def error_response(
+    status_code: int,
+    code: str,
+    message: str,
+    trace_id: str | None = None,
+    headers: dict[str, str] | None = None,
+) -> JSONResponse:
     return JSONResponse(
         status_code=status_code,
+        headers=headers,
         content={
             "code": code,
             "message": message,

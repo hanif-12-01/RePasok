@@ -5,13 +5,15 @@ API hanya mengantrekan, membaca, dan membatalkan tugas; pekerja (`app/agent`) ya
 
 from __future__ import annotations
 
+from datetime import timedelta
+
 from fastapi import APIRouter, Depends, Request
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.agent.tools import ALLOWED_TOOL_NAMES
 from app.api.deps import distributor_read, distributor_write, require_idempotency_key
-from app.api.errors import ApiError, new_trace_id, not_found
+from app.api.errors import ApiError, new_trace_id, not_found, rate_limited
 from app.db import get_api_session
 from app.models.entities import AgentEvent, AgentJob, InputRequest, Order, Proposal, Slot
 from app.schemas.contracts import (
@@ -28,6 +30,10 @@ from app.services.idempotency_store import run_idempotent
 from app.services.views import as_utc
 
 router = APIRouter()
+
+# Tiap tugas memakai kuota model. Tugas ulang otomatis ikut dihitung, tetapi tidak pernah ditolak.
+MAX_ANALYSES_PER_HOUR = 30
+
 
 def _find_job(db: Session, actor: SessionActor, job_id: str, *, lock: bool = False) -> AgentJob:
     query = (
@@ -116,6 +122,25 @@ def _enqueue(
     order, slot = row
 
     job = enqueue_analysis(db, order, slot, payload.goal, trace_id)
+    if job.trace_id == trace_id:  # tugas baru, bukan tugas aktif yang sudah ada
+        window = timedelta(hours=1)
+        recent, oldest = db.execute(
+            select(func.count(), func.min(AgentJob.created_at))
+            .select_from(AgentJob)
+            .join(Order, AgentJob.order_id == Order.id)
+            .join(Slot, Order.slot_id == Slot.id)
+            .where(
+                Slot.distributor_id == actor.distributor_id,
+                AgentJob.created_at > job.created_at - window,
+            )
+        ).one()
+        if recent > MAX_ANALYSES_PER_HOUR:
+            wait = int((as_utc(oldest) + window - job.created_at).total_seconds()) + 1
+            raise rate_limited(
+                f"Batas {MAX_ANALYSES_PER_HOUR} analisis per jam tercapai. "
+                f"Coba lagi dalam {wait // 60 + 1} menit.",
+                wait,
+            )
     return AnalysisCreateResponse(job_id=job.id, status=job.status)
 
 

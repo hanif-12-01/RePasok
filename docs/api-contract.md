@@ -188,10 +188,13 @@ Dijalankan dalam transaksi yang sama dengan perubahannya.
 | `409` | `VERSION_CONFLICT`, `IDEMPOTENCY_KEY_REUSED`, `SLOT_TAKEN`, `JOB_NOT_CANCELLABLE`, `ORDER_ON_HOLD`, `ALREADY_DECIDED`, `PROPOSAL_NOT_DRAFT`, `PROPOSAL_NOT_READY`, `PROPOSAL_REJECTED`, `PROPOSAL_STALE`, `PROPOSAL_ALREADY_COMMITTED` |
 | `410` | `PROPOSAL_EXPIRED` |
 | `422` | `VALIDATION_ERROR`, `INVALID_WINDOW`, `MEASURED_AT_IN_FUTURE`, `ETA_IN_PAST`, `INVALID_CUTOFF`, `ETA_OUTSIDE_WINDOW` |
+| `429` | `RATE_LIMITED` (dengan header `Retry-After` dalam detik) |
 | `500` | `INTERNAL_ERROR` |
 | `503` | `SERVICE_UNAVAILABLE` (database tidak tersedia) |
 
-`429` (pembatasan laju) ditargetkan Draf Teknis, tetapi belum ada yang menghasilkannya; **rate limiting belum dibuat**.
+**Batas laju:**
+- Login: 10 percobaan per nama pengguna dalam 60 detik; login yang berhasil menghapus hitungan. Hitungannya ada di memori proses `api`, jadi hilang saat proses dimulai ulang dan tidak dibagi antarproses.
+- `POST /analyses`: 30 tugas baru per distributor per jam. Tugas ulang otomatis akibat perubahan data ikut dihitung, tetapi tidak pernah ditolak. Permintaan yang mengembalikan tugas aktif yang sama tidak dibatasi.
 
 ## Celah Kontrak yang Masih Terbuka
 

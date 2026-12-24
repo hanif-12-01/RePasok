@@ -33,7 +33,7 @@ Sumber: **TukarGiliran / Draf Teknis 0.1** (hlm. 1, 3, 4, 7, 8, 10, 11, 13) sert
 4. **Status awal usulan** — hak tabel tidak bisa mencegah pekerja menyisipkan `proposals.state` selain `DRAFT`. Pertimbangkan trigger/constraint.
 5. **Pemisahan data per sesi penguji** (hlm. 11)
    - Belum ada; semua penguji berbagi data demo yang sama.
-6. **Rate limiting** — belum ada, termasuk pada login.
+6. **Rate limiting** — ada untuk login (per nama pengguna, di memori proses) dan analisis baru (per distributor). Belum ada batas per IP atau untuk endpoint lain. Karena dihitung per nama pengguna, orang lain bisa menahan login sebuah akun demo sampai 60 detik; angkanya perlu disetujui tim.
 7. **Biaya hash sandi** — login butuh sekitar 1,5 detik pada mesin yang sedang sibuk; ukur di server demo.
 8. **Retensi** `audit_events`, `requests`, dan `sessions` belum ditentukan.
 9. **Data demo cepat kedaluwarsa** — batas perubahan habis di akhir hari seed dan stok basi setelah 24 jam. Perlu strategi untuk demo dan akses juri.

@@ -24,7 +24,7 @@ Perintah dijalankan dari akar repositori kecuali disebut lain.
 
 | Pemeriksaan | Hasil |
 | --- | --- |
-| `pytest` dengan PostgreSQL 17 (`TEST_DATABASE_URL`) | **188 lulus, 3 dilewati** (3 = sisa matriks uji integrasi yang belum ditulis) |
+| `pytest` dengan PostgreSQL 17 (`TEST_DATABASE_URL`) | **197 lulus, 0 dilewati** |
 | `docker compose build` untuk `api`, `worker`, dan `web` | Berhasil (24–25 Desember, sebelum layar operasional ditambahkan) |
 | `scripts/uji-operasional.sh`: alur tiga akun di Edge, API dan PostgreSQL nyata, model tiruan | 6 lulus |
 | `db` → `alembic upgrade head` → seed → `api` | Berhasil; `api` berstatus healthy |

@@ -55,7 +55,7 @@ def create_app() -> FastAPI:
 
     @app.exception_handler(ApiError)
     async def api_error_handler(request: Request, exc: ApiError):
-        return error_response(exc.status_code, exc.code, exc.message, _trace_id(request))
+        return error_response(exc.status_code, exc.code, exc.message, _trace_id(request), exc.headers)
 
     # Handler Starlette juga mencakup 404/405 untuk jalur yang tidak terdaftar.
     @app.exception_handler(HTTPException)
@@ -100,7 +100,6 @@ def create_app() -> FastAPI:
             "db_checked": False,
         }
 
-    # TODO: rate limiting (terutama login).
     app.include_router(api_v1_router)
     return app
 
