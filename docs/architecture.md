@@ -35,7 +35,7 @@ flowchart LR
 | 5. Pengesahan | `/pengesahan/[id]` | Distributor | `GET /api/v1/proposals/{id}`, `POST /api/v1/proposals/{id}/commit` |
 | 6. Riwayat | `/riwayat` | Distributor, Toko (terbatas) | `GET /api/v1/proposals/{id}/history` |
 
-Masuk dan sesi memakai `POST /api/v1/auth/login`, `GET /api/v1/auth/me`, dan `POST /api/v1/auth/logout`. Semua layar web masih kerangka (UI belum dikerjakan, dan halaman masuk belum ada); tabel di atas adalah rencana. `/api/v1/proposals/*` mengembalikan `501`.
+Masuk dan sesi memakai `POST /api/v1/auth/login`, `GET /api/v1/auth/me`, dan `POST /api/v1/auth/logout`. Semua layar web masih kerangka (UI belum dikerjakan, dan halaman masuk belum ada); tabel di atas adalah rencana.
 
 ## Catatan Penyesuaian Tata Letak Repositori
 

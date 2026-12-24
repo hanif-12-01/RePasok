@@ -177,5 +177,5 @@ def test_login_rejects_non_json_body():
 def test_unknown_route_and_proposals_keep_error_shape():
     client = _client()
     _assert_error(client.get("/api/v1/tidak-ada"), 404, "NOT_FOUND")
-    _assert_error(client.get("/api/v1/proposals/x"), 501, "NOT_IMPLEMENTED")
+    _assert_error(client.get("/api/v1/proposals/x"), 401, "UNAUTHORIZED")
     assert client.get("/health").json()["status"] == "ok"

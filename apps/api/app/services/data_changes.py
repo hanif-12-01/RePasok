@@ -22,7 +22,6 @@ from sqlalchemy.orm import Session
 
 from app.models.entities import (
     AgentJob,
-    Hold,
     InputRequest,
     Order,
     Proposal,
@@ -32,6 +31,7 @@ from app.models.entities import (
 )
 from app.services.analysis_jobs import ACTIVE_STATUSES, enqueue_analysis
 from app.services.common import utc_now
+from app.services.proposal_state import SYSTEM_ACTOR, record_audit, release_holds
 
 OPEN_PROPOSAL_STATES = ("DRAFT", "PENDING", "READY")
 SUPERSEDED_CODE = "SUPERSEDED_BY_NEW_DATA"
@@ -88,7 +88,9 @@ def _answer_input_requests(db: Session, store_id: str, sku: str) -> Requeue:
     return requeue
 
 
-def _stale_proposals(db: Session, involves: Callable[[dict[str, str]], bool]) -> Requeue:
+def _stale_proposals(
+    db: Session, involves: Callable[[dict[str, str]], bool], trace_id: str
+) -> Requeue:
     """`involves` menerima `simulation_runs.snapshot_ids`, berbentuk {order_id: snapshot_id}."""
     rows = db.execute(
         select(Proposal.id, SimulationRun.snapshot_ids, AgentJob.order_id, AgentJob.goal)
@@ -106,11 +108,16 @@ def _stale_proposals(db: Session, involves: Callable[[dict[str, str]], bool]) ->
         .values(state="STALE")
         .returning(Proposal.id)
     ).all()
-    db.execute(
-        update(Hold)
-        .where(Hold.proposal_id.in_(stale_ids), Hold.active.is_(True))
-        .values(active=False, released_at=utc_now())
-    )
+    release_holds(db, stale_ids)
+    for proposal_id in stale_ids:
+        record_audit(
+            db,
+            trace_id=trace_id,
+            actor_id=SYSTEM_ACTOR,
+            action="PROPOSAL_STALE",
+            proposal_id=proposal_id,
+            after={"reason_code": "SOURCE_DATA_CHANGED"},
+        )
     return {(affected[pid].order_id, affected[pid].goal) for pid in stale_ids}
 
 
@@ -141,12 +148,12 @@ def apply_stock_change(db: Session, store_id: str, sku: str, trace_id: str) -> N
             select(StockSnapshot.id).where(StockSnapshot.store_id == store_id, StockSnapshot.sku == sku)
         )
     )
-    requeue |= _stale_proposals(db, lambda used: bool(snapshot_ids & set(used.values())))
+    requeue |= _stale_proposals(db, lambda used: bool(snapshot_ids & set(used.values())), trace_id)
     _enqueue_again(db, requeue, trace_id)
 
 
 def apply_order_change(db: Session, order_id: str, trace_id: str) -> None:
     anchored = and_(AgentJob.status.in_(ACTIVE_STATUSES), AgentJob.order_id == order_id)
     requeue = _replace_jobs(db, _lock_jobs(db, anchored))
-    requeue |= _stale_proposals(db, lambda used: order_id in used)
+    requeue |= _stale_proposals(db, lambda used: order_id in used, trace_id)
     _enqueue_again(db, requeue, trace_id)

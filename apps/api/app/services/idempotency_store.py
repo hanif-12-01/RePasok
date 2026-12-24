@@ -4,6 +4,9 @@ Kunci diklaim lebih dulu dengan INSERT ... ON CONFLICT DO NOTHING di transaksi y
 dengan perubahan datanya. Permintaan kembar yang datang bersamaan akan menunggu di INSERT
 sampai transaksi pertama selesai, lalu memutar ulang responsnya (atau menjalankan sendiri
 bila yang pertama gagal). Respons galat tidak disimpan karena transaksinya dibatalkan.
+
+Pengecualian: `PersistThenFail` menyimpan perubahan data (mis. usulan menjadi STALE) lalu
+menjawab galat. Klaim kuncinya dihapus, jadi ulangan dijalankan lagi, bukan diputar ulang.
 """
 
 from __future__ import annotations
@@ -13,7 +16,7 @@ from typing import Any
 
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -21,6 +24,14 @@ from app.api.errors import ApiError
 from app.models.entities import IdempotencyRequest
 from app.services.common import new_id, utc_now
 from app.services.idempotency import hash_request_payload
+
+
+class PersistThenFail(Exception):
+    """Perubahan yang sudah dibuat `action` wajib tersimpan walau permintaannya ditolak."""
+
+    def __init__(self, error: ApiError) -> None:
+        super().__init__(error.message)
+        self.error = error
 
 
 def run_idempotent(
@@ -76,7 +87,12 @@ def run_idempotent(
             )
         return JSONResponse(status_code=stored.status_code, content=stored.response_body)
 
-    body = action().model_dump(mode="json")
+    try:
+        body = action().model_dump(mode="json")
+    except PersistThenFail as exc:
+        db.execute(delete(IdempotencyRequest).where(IdempotencyRequest.id == row_id))
+        db.commit()
+        raise exc.error from None
     db.execute(update(IdempotencyRequest).where(IdempotencyRequest.id == row_id).values(response_body=body))
     db.commit()
     return JSONResponse(status_code=status_code, content=body)

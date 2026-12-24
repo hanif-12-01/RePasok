@@ -196,11 +196,15 @@ class AnalysisStatusResponse(BaseModel):
     proposal_state: str | None = None
 
 
-# --- Usulan (endpoint masih 501) ---
+# --- Usulan ---
+
+
+class ProposalPublishRequest(BaseModel):
+    revision: int = Field(ge=1, le=MAX_INT)
 
 
 class ProposalDecisionRequest(BaseModel):
-    revision: int = Field(ge=1)
+    revision: int = Field(ge=1, le=MAX_INT)
     choice: Literal["APPROVE", "REJECT"]
 
 
@@ -212,7 +216,7 @@ class ProposalDecisionResponse(BaseModel):
 
 
 class ProposalCommitRequest(BaseModel):
-    revision: int = Field(ge=1)
+    revision: int = Field(ge=1, le=MAX_INT)
 
 
 class ProposalSummaryResponse(BaseModel):
@@ -220,4 +224,40 @@ class ProposalSummaryResponse(BaseModel):
     revision: int
     state: str
     expires_at: datetime | None = None
+    # Bentuknya bergantung peran; lihat docs/api-contract.md.
     my_impact: dict[str, Any] = Field(default_factory=dict)
+
+
+class ProposalAssignment(BaseModel):
+    order_id: str
+    slot_id: str
+    eta_date: date
+
+
+class ProposalCommitResponse(BaseModel):
+    proposal_id: str
+    revision: int
+    state: str
+    assignments: list[ProposalAssignment]
+
+
+class ScheduleChange(BaseModel):
+    order_id: str
+    from_eta_date: date
+    to_eta_date: date
+
+
+class ProposalHistoryEvent(BaseModel):
+    occurred_at: datetime
+    action: str
+    actor_role: Literal["DISTRIBUTOR", "STORE", "SYSTEM"]
+    store_id: str | None = None
+    choice: Literal["APPROVE", "REJECT"] | None = None
+    reason_code: str | None = None
+    changes: list[ScheduleChange] = Field(default_factory=list)
+
+
+class ProposalHistoryResponse(BaseModel):
+    proposal_id: str
+    state: str
+    events: list[ProposalHistoryEvent]

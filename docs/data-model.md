@@ -74,21 +74,22 @@ Role diberi `LOGIN` dan sandi oleh `infra/postgres/init/01-worker-role.sh`, yang
 
 ## Status Usulan
 
-- Yang sudah berjalan: pekerja membuat `DRAFT`; perubahan stok/pesanan menandai `DRAFT`/`PENDING`/`READY` menjadi `STALE`.
-- Yang belum: publikasi, keputusan toko, pengesahan, kedaluwarsa, dan pembersihan `holds` kedaluwarsa.
+- Pekerja membuat `DRAFT`. Distributor menerbitkannya (`PENDING`, dua baris `holds`), kedua toko memutuskan (`READY` atau `REJECTED`), lalu distributor mengesahkan (`COMMITTED`).
+- Perubahan stok/pesanan menandai `DRAFT`/`PENDING`/`READY` menjadi `STALE`.
+- `EXPIRED` ditandai saat usulan diakses; tidak ada proses berkala.
 
-Batas `expires_at` yang direncanakan (fungsi hitungnya sudah ada di `app/domain/versioning.py`, belum dipanggil):
+Batas `expires_at` (`app/domain/versioning.py`, diisi saat terbit):
 
 `min(cutoff_at_A, cutoff_at_B, data_freshness_expiry, next_local_midnight, published_at + 30 menit)`
 
-## Urutan Pengesahan di Server (Rencana, Belum Diimplementasikan)
+## Urutan Pengesahan di Server
 
-Kerangka di `apps/api/app/services/proposal_workflow.py`:
+`apps/api/app/services/proposal_workflow.py`:
 
-1. Validasi sesi distributor dan `Idempotency-Key`.
-2. Mulai transaksi; kunci sumber data dengan `SELECT ... FOR UPDATE` dalam urutan konsisten (termasuk `stock_heads`).
-3. Baca ulang input, persetujuan kedua toko, `holds`, dan batas waktu; hitung ulang simulasi tanpa model. Bila berubah, tandai `STALE`, lepas `holds`, balas `409`.
-4. Bila valid: `SET CONSTRAINTS ... DEFERRED`, tukar kedua `slot_id`, naikkan `revision`, catat keputusan dan `audit_events`, status `COMMITTED`, lepaskan `holds`.
+1. Validasi sesi distributor, CSRF, dan `Idempotency-Key`.
+2. Kunci dalam urutan tetap: `stock_heads` (`FOR SHARE`), `orders` menurut ID (`FOR NO KEY UPDATE`), `slots` (`FOR SHARE`), lalu `proposals` (`FOR UPDATE`).
+3. Baca ulang batas waktu, persetujuan kedua toko, `holds`, dan input; hitung ulang kelayakan dan simulasi tanpa model. Bila berubah, tandai `STALE`, lepas `holds`, antrekan ulang, balas `409`.
+4. Bila valid: `SET CONSTRAINTS ... DEFERRED`, tukar kedua `slot_id`, naikkan `revision`, catat keputusan distributor dan `audit_events`, status `COMMITTED`, lepaskan `holds`.
 5. Jangan memanggil layanan eksternal selama baris terkunci.
 
-Sudah diuji hanya pada tingkat skema: penukaran dua `slot_id` dengan constraint `DEFERRABLE` (`tests/integration/test_slot_swap.py`).
+Diuji di `tests/integration/test_proposals.py`, termasuk dua pengesahan bersamaan dan kegagalan setelah pembaruan pertama.

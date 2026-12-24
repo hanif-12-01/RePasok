@@ -26,9 +26,8 @@ Sumber: **TukarGiliran / Draf Teknis 0.1** (hlm. 1, 3, 4, 7, 8, 10, 11, 13) sert
 
 ## B. Celah Teknis yang Masih Terbuka
 
-1. **Endpoint usulan** (publikasi, keputusan, pengesahan, riwayat) belum dibuat. UI web belum dikerjakan; semua layar masih kerangka.
-2. **Pembersihan `holds` kedaluwarsa dan status `EXPIRED`** (hlm. 4 & 11)
-   - Tentukan siapa yang menjalankannya: scheduler di `api`, stored function, atau izin terbatas pada pekerja.
+1. **UI web** belum dikerjakan; semua layar masih kerangka. Belum ada endpoint daftar usulan.
+2. **Pembersihan `holds` kedaluwarsa** berbeda dari Draf hlm. 9 ("pekerja berkala"): status `EXPIRED` ditandai saat usulan diakses, dan pekerja agen mengabaikan penahanan yang lewat waktu. Tim memutuskan apakah proses berkala masih perlu.
 3. **Role database `api`** (hlm. 11)
    - `api` masih memakai `repasok_admin` (superuser). Pisahkan dari akun migrasi sebelum rilis.
 4. **Status awal usulan** — hak tabel tidak bisa mencegah pekerja menyisipkan `proposals.state` selain `DRAFT`. Pertimbangkan trigger/constraint.
@@ -36,14 +35,14 @@ Sumber: **TukarGiliran / Draf Teknis 0.1** (hlm. 1, 3, 4, 7, 8, 10, 11, 13) sert
    - Belum ada; semua penguji berbagi data demo yang sama.
 6. **Rate limiting** — belum ada, termasuk pada login.
 7. **Biaya hash sandi** — login butuh sekitar 1,5 detik pada mesin yang sedang sibuk; ukur di server demo.
-8. **Retensi** `audit_events`, `requests`, dan `sessions` belum ditentukan. `audit_events` belum pernah ditulis.
+8. **Retensi** `audit_events`, `requests`, dan `sessions` belum ditentukan.
 9. **Data demo cepat kedaluwarsa** — batas perubahan habis di akhir hari seed dan stok basi setelah 24 jam. Perlu strategi untuk demo dan akses juri.
 10. **Ketersediaan model** (hlm. 3 & 4)
     - Evaluasi `GEMINI_MODEL=gemini-3.6-flash` secara sengaja: keandalan, latensi terhadap batas 60 detik, dan uji lima redaksi.
 11. **Kesesuaian runtime** — verifikasi memakai Python 3.12 dan PostgreSQL 17; layanan `web` (Node.js 22, Next.js 16) belum diverifikasi berjalan di Compose.
 12. **Kebutuhan tampilan tanpa login & tenggat lomba** (hlm. 12 & 13)
     - Demo 90–180 detik (min. 720p, satu pengambilan); aplikasi dan pratinjau poster dapat diakses tanpa login hingga minimal 19 Januari 2027 23.59 WIB; unggah paling lambat 6 Januari 2027 23.59 WIB (target internal 18.00 WIB). Selaraskan "tanpa login" dengan aturan sesi dan pemisahan data toko.
-13. **Kasus uji acuan** (hlm. 10) — fixture stok hanya menguji proyeksi dan kelas hasil. Matriks integrasi pengesahan (7 kasus) masih di-`skip`.
+13. **Kasus uji acuan** (hlm. 10) — fixture stok hanya menguji proyeksi dan kelas hasil. Dari 7 kasus matriks integrasi, 3 masih di-`skip` (data tidak lengkap, batas akun dan model, kegagalan model).
 
 ## C. Sudah Diputuskan di Kode (Tim Perlu Meninjau)
 

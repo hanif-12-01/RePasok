@@ -58,7 +58,7 @@ def _job(row: m.AgentJob) -> JobRecord:
     )
 
 
-def _order(row: m.Order) -> OrderRecord:
+def order_record(row: m.Order) -> OrderRecord:
     return OrderRecord(
         order_id=row.id,
         store_id=row.store_id,
@@ -74,7 +74,7 @@ def _order(row: m.Order) -> OrderRecord:
     )
 
 
-def _slot(row: m.Slot) -> DeliverySlot:
+def delivery_slot(row: m.Slot) -> DeliverySlot:
     return DeliverySlot(
         slot_id=row.id,
         distributor_id=row.distributor_id,
@@ -87,6 +87,19 @@ def _slot(row: m.Slot) -> DeliverySlot:
     )
 
 
+def stock_state(row: m.StockSnapshot) -> StockState:
+    return StockState(
+        store_id=row.store_id,
+        sku=row.sku,
+        snapshot_id=row.id,
+        available=row.available,
+        capacity=row.capacity,
+        daily_demand=row.daily_demand,
+        measured_at=row.measured_at,
+        revision=row.revision,
+    )
+
+
 def _bundle(
     order: m.Order, slot: m.Slot, snapshot: m.StockSnapshot | None, held: set[str]
 ) -> OrderBundle:
@@ -95,19 +108,10 @@ def _bundle(
         # Tidak ada tabel konversi yang disetujui: stok beda satuan tidak dipakai.
         issue = "STOCK_UNIT_MISMATCH"
     elif snapshot is not None:
-        stock = StockState(
-            store_id=snapshot.store_id,
-            sku=snapshot.sku,
-            snapshot_id=snapshot.id,
-            available=snapshot.available,
-            capacity=snapshot.capacity,
-            daily_demand=snapshot.daily_demand,
-            measured_at=snapshot.measured_at,
-            revision=snapshot.revision,
-        )
+        stock = stock_state(snapshot)
     return OrderBundle(
-        order=_order(order),
-        slot=_slot(slot),
+        order=order_record(order),
+        slot=delivery_slot(slot),
         stock=stock,
         on_hold=order.id in held,
         stock_issue=issue,
@@ -191,7 +195,17 @@ class SqlAgentStore:
                 .where(m.StockHead.sku == anchor.sku)
             )
         }
-        held = set(db.scalars(select(m.Hold.order_id).where(m.Hold.active.is_(True))))
+        # Penahanan yang sudah lewat waktu diabaikan walau API belum menandainya EXPIRED.
+        held = set(
+            db.scalars(
+                select(m.Hold.order_id)
+                .join(m.Proposal, m.Hold.proposal_id == m.Proposal.id)
+                .where(
+                    m.Hold.active.is_(True),
+                    or_(m.Proposal.expires_at.is_(None), m.Proposal.expires_at > now_utc),
+                )
+            )
+        )
         bundles = tuple(
             _bundle(order, slot, snapshots.get(order.store_id), held) for order, slot in rows
         )

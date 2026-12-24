@@ -97,3 +97,84 @@ export interface AnalysisStatusPayload {
   proposal_id?: string | null;
   proposal_state?: string | null;
 }
+
+export type ProposalState =
+  | "DRAFT"
+  | "PENDING"
+  | "READY"
+  | "COMMITTED"
+  | "REJECTED"
+  | "EXPIRED"
+  | "STALE";
+
+export type DecisionChoice = "APPROVE" | "REJECT";
+
+export interface ScheduleProposal {
+  order_id: string;
+  current_eta_date: string;
+  proposed_eta_date: string;
+}
+
+export interface StoreProjection {
+  late_days: number;
+  total_shortage: number;
+  peak_excess: number;
+  ending_stock: number;
+  safe: boolean;
+}
+
+/** my_impact untuk toko: hanya data tokonya sendiri. */
+export interface StoreImpact extends ScheduleProposal {
+  sku: string;
+  qty: number;
+  unit: string;
+  cost_change_idr: number;
+  my_choice: DecisionChoice | null;
+  projection: { baseline: StoreProjection[]; proposed: StoreProjection[] };
+}
+
+/** my_impact untuk distributor: tanpa angka stok. */
+export interface DistributorImpact {
+  orders: (ScheduleProposal & { store_id: string; decision: DecisionChoice | null })[];
+  swap_class: string;
+  reason_code: string | null;
+  cost_change_idr: number;
+}
+
+export interface ProposalSummary<Impact = StoreImpact | DistributorImpact> {
+  proposal_id: string;
+  revision: number;
+  state: ProposalState;
+  expires_at: string | null;
+  my_impact: Impact;
+}
+
+export interface ProposalDecisionResult {
+  proposal_id: string;
+  revision: number;
+  state: ProposalState;
+  my_choice: DecisionChoice;
+}
+
+export interface ProposalCommitResult {
+  proposal_id: string;
+  revision: number;
+  state: ProposalState;
+  assignments: { order_id: string; slot_id: string; eta_date: string }[];
+}
+
+export interface ProposalHistoryEvent {
+  occurred_at: string;
+  action: string;
+  actor_role: Role | "SYSTEM";
+  store_id: string | null;
+  choice: DecisionChoice | null;
+  reason_code: string | null;
+  changes: { order_id: string; from_eta_date: string; to_eta_date: string }[];
+}
+
+export interface ProposalHistory {
+  proposal_id: string;
+  state: ProposalState;
+  events: ProposalHistoryEvent[];
+}

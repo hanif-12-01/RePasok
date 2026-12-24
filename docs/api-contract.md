@@ -2,7 +2,7 @@
 
 *Sebelumnya bernama **TukarGiliran**.* Acuan sumber: **TukarGiliran / Draf Teknis 0.1**, halaman 8 dan 9. Isi di bawah mengikuti kode per **24 Desember 2026**.
 
-Semua jalur aplikasi memakai awalan `/api/v1`. **Autentikasi, stok, slot, toko, pesanan, dan analisis sudah diimplementasikan.** Seluruh endpoint usulan (`/proposals/*`) **belum** dibuat dan mengembalikan `501 Not Implemented`.
+Semua jalur aplikasi memakai awalan `/api/v1`. **Autentikasi, stok, slot, toko, pesanan, analisis, dan usulan sudah diimplementasikan.**
 
 Endpoint operasional di luar awalan: `GET /health` — liveness proses API (`db_checked: false`; tidak memeriksa database).
 
@@ -24,13 +24,11 @@ Endpoint operasional di luar awalan: `GET /health` — liveness proses API (`db_
 | `POST /analyses` | Distributor | `202` | Antrekan tugas analisis | Ada |
 | `GET /analyses/{id}` | Distributor pemilik | `200` | Status, tahap, log alat, alasan, `order_id`, `proposal_id`, `proposal_state` | Ada |
 | `POST /analyses/{id}/cancel` | Distributor | `200` | Hentikan analisis | Ada |
-| `GET /proposals/{id}` | Pihak terkait | `200` | Ringkasan usulan | **`501`** |
-| `POST /proposals/{id}/publish` | Distributor | `200` | Buat `holds`, undang toko | **`501`** |
-| `POST /proposals/{id}/decisions` | Toko diundang | `200` | `APPROVE` / `REJECT` pada `revision` | **`501`** |
-| `POST /proposals/{id}/commit` | Distributor | `200` | Verifikasi ulang dan tukar dua slot | **`501`** |
-| `GET /proposals/{id}/history` | Pihak terkait | `200` | Riwayat peristiwa | **`501`** |
-
-Endpoint `501` belum memeriksa sesi (yang `POST` sudah menolak permintaan tanpa `Idempotency-Key` dengan `422`).
+| `GET /proposals/{id}` | Pihak terkait | `200` | Ringkasan usulan | Ada |
+| `POST /proposals/{id}/publish` | Distributor | `200` | Buat `holds`, undang toko | Ada |
+| `POST /proposals/{id}/decisions` | Toko diundang | `200` | `APPROVE` / `REJECT` pada `revision` | Ada |
+| `POST /proposals/{id}/commit` | Distributor | `200` | Verifikasi ulang dan tukar dua slot | Ada |
+| `GET /proposals/{id}/history` | Pihak terkait | `200` | Riwayat peristiwa | Ada |
 
 ## Autentikasi dan Header
 
@@ -39,7 +37,7 @@ Endpoint `501` belum memeriksa sesi (yang `POST` sudah menolak permintaan tanpa 
 - **`Idempotency-Key`:** wajib pada `POST`/`PATCH` bisnis (maks. 128 karakter). Login dan logout tidak memerlukannya.
   - Unik per `(actor_id, operation, idempotency_key)`. ID pada jalur URL ikut dihitung dalam hash permintaan.
   - Kunci sama + isi sama → respons tersimpan diputar ulang. Kunci sama + isi berbeda → `409 IDEMPOTENCY_KEY_REUSED`.
-  - Respons galat tidak disimpan.
+  - Respons galat tidak disimpan. Bila galat itu disertai perubahan status (`PROPOSAL_STALE`, `PROPOSAL_EXPIRED`), perubahannya tetap tersimpan.
 - **Identitas dari sesi saja:** `role`, `store_id` pelaku, dan `distributor_id` tidak pernah diambil dari body.
 - **CORS:** hanya origin pada `ALLOWED_ORIGINS`.
 
@@ -114,19 +112,48 @@ Yang **belum** divalidasi server: urutan transisi status label (status boleh mun
 - `POST /analyses/{id}/cancel` → bentuk yang sama. Tugas yang sudah selesai → `409 JOB_NOT_CANCELLABLE`; membatalkan tugas yang sudah `CANCELLED` tetap `200`.
 - Toko mendapat `403`; distributor lain mendapat `404`.
 
-### Usulan (rancangan, endpoint masih `501`)
+### Usulan
 
-Bentuk berikut sudah ada di `apps/api/app/schemas/contracts.py`, tetapi belum dipakai untuk menghasilkan respons.
-
-| Endpoint | Body permintaan | Respons yang direncanakan |
+| Endpoint | Body permintaan | Respons |
 | --- | --- | --- |
 | `GET /proposals/{id}` | — | `{proposal_id, revision, state, expires_at, my_impact}` |
-| `POST /proposals/{id}/publish` | **belum ditetapkan** | **belum ditetapkan** |
+| `POST /proposals/{id}/publish` | `{revision}` | Sama dengan `GET` |
 | `POST /proposals/{id}/decisions` | `{revision, choice: "APPROVE" \| "REJECT"}` | `{proposal_id, revision, state, my_choice}` |
-| `POST /proposals/{id}/commit` | `{revision}` | **belum ditetapkan** |
-| `GET /proposals/{id}/history` | — | **belum ditetapkan** |
+| `POST /proposals/{id}/commit` | `{revision}` | `{proposal_id, revision, state, assignments: [{order_id, slot_id, eta_date}]}` |
+| `GET /proposals/{id}/history` | — | `{proposal_id, state, events: [...]}` |
 
-Isi `my_impact` per peran juga belum ditetapkan.
+**Siapa yang boleh melihat.** Distributor pemilik slot melihat semua usulannya. Toko hanya melihat usulan yang **sudah diterbitkan** dan memuat pesanannya. Selain itu `404`.
+
+**Alur status.** `DRAFT` → `PENDING` (terbit, dua pesanan ditahan) → `READY` (dua toko setuju) → `COMMITTED`. Jalur berhenti: `REJECTED`, `EXPIRED`, `STALE`; semuanya melepas penahanan. `revision` saat ini selalu `1`; usulan yang basi diganti usulan baru.
+
+**`my_impact` untuk toko** (hanya data tokonya sendiri):
+
+```json
+{
+  "order_id": "PO-A",
+  "sku": "SKU-DEMO-01",
+  "qty": 20,
+  "unit": "unit",
+  "current_eta_date": "2026-12-29",
+  "proposed_eta_date": "2026-12-25",
+  "cost_change_idr": 0,
+  "my_choice": null,
+  "projection": {
+    "baseline": [{"late_days": 0, "total_shortage": 12, "peak_excess": 0, "ending_stock": 4, "safe": false}],
+    "proposed": [{"late_days": 0, "total_shortage": 0, "peak_excess": 0, "ending_stock": 4, "safe": true}]
+  }
+}
+```
+
+`projection` memuat dua baris per jadwal (`late_days` 0 dan 1); contoh di atas dipersingkat.
+
+**`my_impact` untuk distributor** (tanpa angka stok): `{orders: [{order_id, store_id, current_eta_date, proposed_eta_date, decision}], swap_class, reason_code, cost_change_idr}`.
+
+**Riwayat.** Tiap peristiwa: `{occurred_at, action, actor_role, store_id, choice, reason_code, changes: [{order_id, from_eta_date, to_eta_date}]}`. `action`: `PROPOSAL_PUBLISHED`, `STORE_DECISION`, `PROPOSAL_REJECTED`, `PROPOSAL_EXPIRED`, `PROPOSAL_STALE`, `PROPOSAL_COMMITTED`. Toko tidak melihat keputusan toko lain, alasan teknis, atau perubahan jadwal pesanan lain.
+
+**Pemeriksaan ulang.** Saat publikasi dan pengesahan, server membaca ulang data dengan baris terkunci lalu mengulang cek kelayakan dan simulasi tanpa model. Bila tidak lagi sah: `409 PROPOSAL_STALE`, penahanan dilepas, dan pesanan jangkar diantrekan ulang.
+
+**Kedaluwarsa.** `expires_at` adalah batas terawal dari: `cutoff_at` kedua slot, usia stok 24 jam, pergantian tanggal lokal, dan 30 menit setelah terbit. Tidak ada proses berkala: status berubah menjadi `EXPIRED` saat usulan diakses atau saat penahanannya menghalangi publikasi lain. Pekerja sudah mengabaikan penahanan yang lewat waktu.
 
 ## Efek Samping Perubahan Data
 
@@ -150,13 +177,13 @@ Dijalankan dalam transaksi yang sama dengan perubahannya.
 | `403` | `CSRF_INVALID`, `FORBIDDEN` |
 | `404` | `NOT_FOUND` (termasuk objek di luar lingkup) |
 | `405` | `METHOD_NOT_ALLOWED` |
-| `409` | `VERSION_CONFLICT`, `IDEMPOTENCY_KEY_REUSED`, `SLOT_TAKEN`, `JOB_NOT_CANCELLABLE` |
+| `409` | `VERSION_CONFLICT`, `IDEMPOTENCY_KEY_REUSED`, `SLOT_TAKEN`, `JOB_NOT_CANCELLABLE`, `ORDER_ON_HOLD`, `ALREADY_DECIDED`, `PROPOSAL_NOT_DRAFT`, `PROPOSAL_NOT_READY`, `PROPOSAL_REJECTED`, `PROPOSAL_STALE`, `PROPOSAL_ALREADY_COMMITTED` |
+| `410` | `PROPOSAL_EXPIRED` |
 | `422` | `VALIDATION_ERROR`, `INVALID_WINDOW`, `MEASURED_AT_IN_FUTURE` |
 | `500` | `INTERNAL_ERROR` |
-| `501` | `NOT_IMPLEMENTED` |
 | `503` | `SERVICE_UNAVAILABLE` (database tidak tersedia) |
 
-`410` (usulan kedaluwarsa) dan `429` (pembatasan laju) ditargetkan Draf Teknis, tetapi belum ada yang menghasilkannya; **rate limiting belum dibuat**.
+`429` (pembatasan laju) ditargetkan Draf Teknis, tetapi belum ada yang menghasilkannya; **rate limiting belum dibuat**.
 
 ## Celah Kontrak yang Masih Terbuka
 

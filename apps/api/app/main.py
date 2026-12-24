@@ -37,10 +37,7 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title="RePasok API",
         version="0.1.0a0",
-        description=(
-            "Kontrak HTTP `/api/v1` RePasok (sebelumnya TukarGiliran). "
-            "Endpoint usulan (`/proposals`) masih mengembalikan 501."
-        ),
+        description="Kontrak HTTP `/api/v1` RePasok (sebelumnya TukarGiliran).",
     )
 
     app.add_middleware(

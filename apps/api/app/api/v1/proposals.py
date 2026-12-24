@@ -1,81 +1,139 @@
-"""Endpoint usulan & persetujuan tiga pihak."""
+"""Endpoint usulan & persetujuan tiga pihak. Aturannya ada di `services/proposal_workflow`."""
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
+from sqlalchemy.orm import Session
 
-from app.api.deps import require_idempotency_key
-from app.api.errors import not_implemented
-from app.schemas.contracts import (
-    ErrorResponse,
-    ProposalCommitRequest,
-    ProposalDecisionRequest,
+from app.api.deps import (
+    distributor_write,
+    require_idempotency_key,
+    require_session_actor,
+    store_write,
 )
+from app.api.errors import new_trace_id
+from app.db import get_api_session
+from app.schemas.contracts import (
+    ProposalCommitRequest,
+    ProposalCommitResponse,
+    ProposalDecisionRequest,
+    ProposalDecisionResponse,
+    ProposalHistoryResponse,
+    ProposalPublishRequest,
+    ProposalSummaryResponse,
+)
+from app.services import proposal_workflow
+from app.services.auth import SessionActor
+from app.services.idempotency_store import run_idempotent
 
 router = APIRouter()
 
 
+def _trace_id(request: Request) -> str:
+    return getattr(request.state, "trace_id", None) or new_trace_id()
+
+
 @router.get(
     "/proposals/{proposal_id}",
-    status_code=200,
-    responses={501: {"model": ErrorResponse}},
-    summary="Detail usulan tersaring sesuai pihak terkait (stub)",
+    response_model=ProposalSummaryResponse,
+    summary="Detail usulan tersaring sesuai pihak terkait",
 )
-def get_proposal(proposal_id: str):
-    _ = proposal_id
-    return not_implemented("GET /api/v1/proposals/{id}")
+def get_proposal(
+    proposal_id: str,
+    request: Request,
+    actor: SessionActor = Depends(require_session_actor),
+    db: Session = Depends(get_api_session),
+):
+    return proposal_workflow.get_proposal(db, actor, proposal_id, _trace_id(request))
 
 
 @router.post(
     "/proposals/{proposal_id}/publish",
-    status_code=200,
-    responses={501: {"model": ErrorResponse}},
-    summary="Terbitkan draf, tahan dua pesanan, dan undang kedua toko (stub)",
+    response_model=ProposalSummaryResponse,
+    summary="Terbitkan draf, tahan dua pesanan, dan undang kedua toko",
 )
 def publish_proposal(
     proposal_id: str,
+    payload: ProposalPublishRequest,
+    request: Request,
+    actor: SessionActor = Depends(distributor_write),
     idempotency_key: str = Depends(require_idempotency_key),
+    db: Session = Depends(get_api_session),
 ):
-    _ = (proposal_id, idempotency_key)
-    return not_implemented("POST /api/v1/proposals/{id}/publish")
+    return run_idempotent(
+        db,
+        actor_id=actor.user_id,
+        operation="proposals.publish",
+        key=idempotency_key,
+        payload={"proposal_id": proposal_id, **payload.model_dump()},
+        status_code=200,
+        action=lambda: proposal_workflow.publish_proposal(
+            db, actor, proposal_id, payload.revision, _trace_id(request)
+        ),
+    )
 
 
 @router.post(
     "/proposals/{proposal_id}/decisions",
-    status_code=200,
-    responses={501: {"model": ErrorResponse}},
-    summary="Keputusan APPROVE/REJECT dari toko yang diundang (stub)",
+    response_model=ProposalDecisionResponse,
+    summary="Keputusan APPROVE/REJECT dari toko yang diundang",
 )
 def submit_decision(
     proposal_id: str,
     payload: ProposalDecisionRequest,
+    request: Request,
+    actor: SessionActor = Depends(store_write),
     idempotency_key: str = Depends(require_idempotency_key),
+    db: Session = Depends(get_api_session),
 ):
-    _ = (proposal_id, payload, idempotency_key)
-    return not_implemented("POST /api/v1/proposals/{id}/decisions")
+    return run_idempotent(
+        db,
+        actor_id=actor.user_id,
+        operation="proposals.decisions",
+        key=idempotency_key,
+        payload={"proposal_id": proposal_id, **payload.model_dump()},
+        status_code=200,
+        action=lambda: proposal_workflow.record_store_decision(
+            db, actor, proposal_id, payload.revision, payload.choice, _trace_id(request)
+        ),
+    )
 
 
 @router.post(
     "/proposals/{proposal_id}/commit",
-    status_code=200,
-    responses={501: {"model": ErrorResponse}},
-    summary="Pengesahan distributor dan penukaran dua slot atomik (stub)",
+    response_model=ProposalCommitResponse,
+    summary="Pengesahan distributor dan penukaran dua slot atomik",
 )
 def commit_proposal(
     proposal_id: str,
     payload: ProposalCommitRequest,
+    request: Request,
+    actor: SessionActor = Depends(distributor_write),
     idempotency_key: str = Depends(require_idempotency_key),
+    db: Session = Depends(get_api_session),
 ):
-    _ = (proposal_id, payload, idempotency_key)
-    return not_implemented("POST /api/v1/proposals/{id}/commit")
+    return run_idempotent(
+        db,
+        actor_id=actor.user_id,
+        operation="proposals.commit",
+        key=idempotency_key,
+        payload={"proposal_id": proposal_id, **payload.model_dump()},
+        status_code=200,
+        action=lambda: proposal_workflow.commit_proposal(
+            db, actor, proposal_id, payload.revision, _trace_id(request)
+        ),
+    )
 
 
 @router.get(
     "/proposals/{proposal_id}/history",
-    status_code=200,
-    responses={501: {"model": ErrorResponse}},
-    summary="Riwayat peristiwa sesuai hak akses pemanggil (stub)",
+    response_model=ProposalHistoryResponse,
+    summary="Riwayat peristiwa sesuai hak akses pemanggil",
 )
-def get_proposal_history(proposal_id: str):
-    _ = proposal_id
-    return not_implemented("GET /api/v1/proposals/{id}/history")
+def get_proposal_history(
+    proposal_id: str,
+    request: Request,
+    actor: SessionActor = Depends(require_session_actor),
+    db: Session = Depends(get_api_session),
+):
+    return proposal_workflow.get_history(db, actor, proposal_id, _trace_id(request))
