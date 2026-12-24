@@ -1,6 +1,6 @@
 # Asumsi dan Pertanyaan Terbuka yang Wajib Divalidasi
 
-Sumber: **TukarGiliran / Draf Teknis 0.1** (hlm. 1, 3, 4, 7, 8, 10, 11, 13) serta temuan saat implementasi. Diperbarui **24 Desember 2026**. **Jangan anggap bagian A dan B final sebelum dikonfirmasi tim/distributor.**
+Sumber: **TukarGiliran / Draf Teknis 0.1** (hlm. 1, 3, 4, 7, 8, 10, 11, 13) serta temuan saat implementasi. Diperbarui **25 Desember 2026**. **Jangan anggap bagian A dan B final sebelum dikonfirmasi tim/distributor.**
 
 ## A. Validasi Bisnis & Operasional (Prioritas Utama)
 
@@ -22,11 +22,11 @@ Sumber: **TukarGiliran / Draf Teknis 0.1** (hlm. 1, 3, 4, 7, 8, 10, 11, 13) sert
    - toko dengan lebih dari satu kiriman aktif untuk SKU yang sama dikecualikan;
    - pasangan yang pernah ditolak tidak ditawarkan lagi selama jadwalnya belum berubah.
 8. **Perubahan status label** — server menerima perpindahan antar status apa pun (mis. `LOADED` → `ALLOCATED`). Tentukan apakah harus satu arah.
-9. **Validasi slot dan pesanan** — belum ada pemeriksaan bahwa `cutoff_at` di masa depan/sebelum `eta_date`, atau `eta_date` berada dalam rentang penerimaan toko saat pesanan dibuat.
+9. **Validasi slot dan pesanan** — server menolak tanggal tiba yang sudah lewat, batas perubahan setelah tanggal tiba, dan tanggal tiba di luar rentang penerimaan toko. Aturan ini ditambahkan saat implementasi; perlu disetujui tim.
 
 ## B. Celah Teknis yang Masih Terbuka
 
-1. **UI web** belum dikerjakan; semua layar masih kerangka. Belum ada endpoint daftar usulan.
+1. **UI web** sudah ada untuk semua layar, tetapi belum ditinjau tim dan belum diuji di ponsel fisik, Safari, atau Firefox.
 2. **Pembersihan `holds` kedaluwarsa** berbeda dari Draf hlm. 9 ("pekerja berkala"): status `EXPIRED` ditandai saat usulan diakses, dan pekerja agen mengabaikan penahanan yang lewat waktu. Tim memutuskan apakah proses berkala masih perlu.
 3. **Role database `api`** (hlm. 11)
    - `api` masih memakai `repasok_admin` (superuser). Pisahkan dari akun migrasi sebelum rilis.

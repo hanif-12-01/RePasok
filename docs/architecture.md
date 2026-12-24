@@ -26,16 +26,16 @@ flowchart LR
 
 ## Peta Layar Web ke Jalur API
 
-| Layar (Draf hlm. 2) | Rute Web (Setup Awal) | Pihak Utama | Jalur API Terkait |
+| Layar (Draf hlm. 2) | Rute Web | Pihak Utama | Jalur API Terkait |
 | --- | --- | --- | --- |
 | 1. Kondisi toko | `/kondisi-toko` | Pemilik toko | `GET /api/v1/stocks`, `POST /api/v1/stocks`, `GET /api/v1/orders`, `PATCH /api/v1/orders/{id}` |
 | 2. Antrean pasokan | `/antrean` | Distributor | `GET /api/v1/orders`, `GET /api/v1/slots`, `GET /api/v1/stores`, `POST /api/v1/slots`, `POST /api/v1/orders`, `PATCH /api/v1/orders/{id}`, `POST /api/v1/analyses` |
 | 3. Analisis agen | `/analisis/[id]` | Distributor | `GET /api/v1/analyses/{id}` (polling tiap 2 detik), `POST /api/v1/analyses/{id}/cancel` |
-| 4. Tinjau usulan | `/usulan/[id]` | Distributor, Toko A/B/C | `GET /api/v1/proposals/{id}`, `POST /api/v1/proposals/{id}/publish`, `POST /api/v1/proposals/{id}/decisions` |
+| 4. Tinjau usulan | `/usulan`, `/usulan/[id]` | Distributor, Toko A/B/C | `GET /api/v1/proposals`, `GET /api/v1/proposals/{id}`, `POST /api/v1/proposals/{id}/publish`, `POST /api/v1/proposals/{id}/decisions` |
 | 5. Pengesahan | `/pengesahan/[id]` | Distributor | `GET /api/v1/proposals/{id}`, `POST /api/v1/proposals/{id}/commit` |
-| 6. Riwayat | `/riwayat` | Distributor, Toko (terbatas) | `GET /api/v1/proposals/{id}/history` |
+| 6. Riwayat | `/riwayat` | Distributor, Toko (terbatas) | `GET /api/v1/proposals`, `GET /api/v1/proposals/{id}/history` |
 
-Masuk dan sesi memakai `POST /api/v1/auth/login`, `GET /api/v1/auth/me`, dan `POST /api/v1/auth/logout`. Semua layar web masih kerangka (UI belum dikerjakan, dan halaman masuk belum ada); tabel di atas adalah rencana.
+Halaman masuk (`/login`) dan sesi memakai `POST /api/v1/auth/login`, `GET /api/v1/auth/me`, dan `POST /api/v1/auth/logout`. Isi layar ada di `apps/web/src/screens/`; server tetap menjadi penentu hak akses, bukan menu di web.
 
 ## Catatan Penyesuaian Tata Letak Repositori
 

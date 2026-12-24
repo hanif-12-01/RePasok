@@ -93,7 +93,8 @@ kedaluwarsa, atau data sumbernya berubah.
 
 - **Sudah ada di API:** autentikasi, stok, slot, pesanan, analisis agen, penerbitan usulan, keputusan toko, pengesahan, dan riwayat.
 - **Landing page publik:** ada di `/`, berisi adegan 3D ([sumber aset](docs/landing-aset.md)), tiga foto ilustrasi ([sumber](docs/landing-foto.md)), pembanding jadwal, dan demo persetujuan berdata sintetis yang berjalan di peramban ([hasil uji dan batasan](docs/landing-v3-rencana.md)).
-- **Belum ada:** antarmuka aplikasi untuk toko dan distributor (enam layar operasional masih kerangka) dan *deployment*.
+- **Aplikasi web:** halaman masuk (`/login`), daftar usulan, dan enam layar operasional untuk toko dan distributor. Alur tiga akun diuji di peramban dengan model tiruan.
+- **Belum ada:** *deployment*.
 - **Belum diuji:** Gemini sungguhan secara sengaja. Tes agen memakai model tiruan.
 
 ## Arsitektur dan Tech Stack
@@ -115,6 +116,7 @@ Next.js 16 dan TypeScript (Node.js 22) · Python 3.12, FastAPI, Pydantic 2 · Po
 ├── compose.yaml                 # Layanan lokal: db, api, worker, web
 ├── infra/postgres/init/         # Login role least-privilege pekerja
 ├── docs/                        # Arsitektur, kontrak, asumsi, verifikasi, deklarasi AI
+├── scripts/                     # Uji peramban tiga akun
 └── apps/
     ├── api/                     # FastAPI (dependensi dikunci di uv.lock)
     │   ├── app/
@@ -127,11 +129,12 @@ Next.js 16 dan TypeScript (Node.js 22) · Python 3.12, FastAPI, Pydantic 2 · Po
     │   ├── migrations/          # Alembic
     │   └── tests/               # pytest: unit dan integrasi PostgreSQL
     └── web/                     # Next.js
-        ├── src/app/             # Landing page (/) dan kerangka layar operasional
+        ├── src/app/             # Landing page (/) dan rute aplikasi
+        ├── src/screens/         # Isi layar operasional
         ├── src/components/      # Komponen landing, AppShell, StatusBadge
         ├── assets-src/blender/  # Skrip adegan 3D landing
         ├── src/lib/             # Klien API dan tipe
-        └── e2e/                 # Playwright (landing; alur tiga pihak masih dilewati)
+        └── e2e/                 # Playwright (landing dan alur tiga akun)
 ```
 
 ## Menjalankan Secara Lokal
@@ -151,12 +154,14 @@ docker compose run --rm api python -m app.seed_demo
 docker compose up -d api worker web
 ```
 
-3. API ada di `http://localhost:8000` (dokumentasi interaktif di `/docs`). Halaman masuk di web belum dibuat.
+3. API ada di `http://localhost:8000` (dokumentasi interaktif di `/docs`). Aplikasi web ada di `http://localhost:3000/login`.
 4. Tes (tanpa `TEST_DATABASE_URL`, tes integrasi dilewati):
 
 ```bash
 docker compose run --rm api pytest -q
 ```
+
+Alur tiga akun di peramban, tanpa Gemini: `bash scripts/uji-operasional.sh` ([prasyarat](docs/local-setup-and-verification.md)).
 
 Sandi role pekerja hanya diterapkan saat volume database pertama kali dibuat, dan data demo tidak bergeser bila seed dijalankan ulang di hari lain. Rincian, cara menjalankan tes integrasi, dan batas verifikasi ada di [docs/local-setup-and-verification.md](docs/local-setup-and-verification.md).
 
@@ -185,7 +190,7 @@ Sandinya adalah nilai `DEMO_PASSWORD` yang Anda isi sendiri. Akun untuk juri bel
 
 ## Contoh Penggunaan
 
-Alur satu pertukaran lewat API (setiap permintaan yang mengubah data memakai cookie sesi, `X-CSRF-Token`, dan `Idempotency-Key`):
+Di web, distributor memulai dari `/antrean`, toko menjawab di `/usulan`, lalu distributor mengesahkan. Alur yang sama lewat API (setiap permintaan yang mengubah data memakai cookie sesi, `X-CSRF-Token`, dan `Idempotency-Key`):
 
 1. Distributor: `POST /api/v1/analyses` dengan `{"order_id": "PO-A", "goal": "Cari jadwal aman"}`.
 2. Distributor: `GET /api/v1/analyses/{id}` sampai muncul `proposal_id` (perlu `worker` dan `GEMINI_API_KEY`).

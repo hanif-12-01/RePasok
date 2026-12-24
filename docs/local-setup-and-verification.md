@@ -20,18 +20,19 @@ Perintah dijalankan dari akar repositori kecuali disebut lain.
 >
 > Untuk bekerja tanpa pekerja sama sekali: `docker compose up -d api web`. Hindari `docker compose config` tanpa `--quiet`, karena keluarannya mencetak nilai kunci.
 
-## Status Verifikasi (24 Desember 2026)
+## Status Verifikasi (25 Desember 2026)
 
 | Pemeriksaan | Hasil |
 | --- | --- |
-| `pytest` dengan PostgreSQL 17 (`TEST_DATABASE_URL`) | **178 lulus, 3 dilewati** (3 = sisa matriks uji integrasi yang belum ditulis) |
-| `docker compose build` untuk `api` dan `worker` | Berhasil |
+| `pytest` dengan PostgreSQL 17 (`TEST_DATABASE_URL`) | **188 lulus, 3 dilewati** (3 = sisa matriks uji integrasi yang belum ditulis) |
+| `docker compose build` untuk `api`, `worker`, dan `web` | Berhasil (24–25 Desember, sebelum layar operasional ditambahkan) |
+| `scripts/uji-operasional.sh`: alur tiga akun di Edge, API dan PostgreSQL nyata, model tiruan | 6 lulus |
 | `db` → `alembic upgrade head` → seed → `api` | Berhasil; `api` berstatus healthy |
 | Uji HTTP singkat ke `api` di Docker (login, daftar data, antre analisis, CSRF, peran) | Sesuai harapan |
-| `pytest` di dalam citra `api` tanpa `TEST_DATABASE_URL` | 92 lulus, 69 dilewati |
+| `pytest` di dalam citra `api` tanpa `TEST_DATABASE_URL` | 92 lulus, 69 dilewati (24 Desember) |
 | `worker` tanpa `GEMINI_API_KEY` | Keluar dengan pesan "worker tidak dijalankan" |
 
-**Belum diverifikasi:** layanan `web` di Compose; tes Playwright alur tiga pihak (masih placeholder yang di-skip; landing sudah punya tes, lihat [landing-v3-rencana.md](landing-v3-rencana.md)); `worker` sebagai layanan jangka panjang; HTTPS; skrip init pada volume database lama; evaluasi Gemini langsung yang disengaja. Typecheck dan build kerangka web lolos. UI web belum dikerjakan.
+**Belum diverifikasi:** layar operasional di ponsel fisik, Safari, dan Firefox; `worker` sebagai layanan jangka panjang; HTTPS; skrip init pada volume database lama; evaluasi Gemini langsung yang disengaja. Typecheck dan build web lolos. Tes landing dijelaskan di [landing-v3-rencana.md](landing-v3-rencana.md).
 
 Versi yang dipakai saat verifikasi: Python 3.12 (venv `apps/api/.venv`), Docker 29.10.2, Docker Compose 5.8.1, citra `postgres:17-alpine`. Dependensi Python dikunci di `apps/api/uv.lock`; dependensi web di `apps/web/package-lock.json`.
 
@@ -119,6 +120,28 @@ $env:TEST_DATABASE_URL = 'postgresql+psycopg://postgres:<sandi-uji>@127.0.0.1:55
 ```
 
 Tes agen memakai klien model tiruan (`MOCK`), tidak memanggil Gemini.
+
+### Alur tiga akun di peramban
+
+```bash
+bash scripts/uji-operasional.sh
+```
+
+Skrip membuat PostgreSQL sekali pakai, menjalankan API, web, dan `tests/mock_worker.py`, lalu menguji alur distributor serta toko A, B, dan C dengan Playwright. Semuanya dihentikan saat selesai, dan Gemini tidak dipanggil.
+
+- Prasyarat: Docker, `apps/api/.venv`, `apps/web/node_modules`, dan Chromium Playwright (atau `PLAYWRIGHT_CHANNEL=msedge`).
+- Port 3110, 8010, dan 55440 harus kosong. Di Windows, jalankan dari Git Bash.
+- Tanpa skrip ini, `operasional.spec.ts` dilewati.
+
+### Mencoba layar secara manual tanpa Gemini
+
+`tests/mock_worker.py` menggantikan `worker` dan hanya mau berjalan pada `APP_ENV=local`. Dari `apps/api`, dengan `WORKER_DATABASE_URL` yang mengarah ke database lokal:
+
+```powershell
+.venv\Scripts\python.exe -m tests.mock_worker
+```
+
+Semua hasilnya berlabel `MOCK` di layar.
 
 ## C. Pemeriksaan Cepat Tanpa Instalasi
 
