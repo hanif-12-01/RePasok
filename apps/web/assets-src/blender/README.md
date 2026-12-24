@@ -16,6 +16,8 @@ python apps/web/assets-src/blender/post.py --in $scratch --out apps/web/public/l
 Draft pass: add `--scale 0.5 --samples 24`. One shot only: `--shot store-a-low`
 (names: `hero-desktop`, `hero-mobile`, `store-a-low`, `store-b-stocked`).
 Do not run `post.py` into `public/landing` from a draft pass.
+The page now uses only the two `store-*` images; the hero comes from `network.py` below. A full pass writes
+`hero-*.webp` and `anchors.json` again, so delete them from `public/landing` or render one `--shot`.
 A full pass runs on CPU and takes a few minutes per hero image. `--anchors-only` recomputes the label
 points without rendering (same `--out`, then run `post.py`).
 

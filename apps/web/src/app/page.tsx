@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import styles from "@/app/landing.module.css";
 import { Demo } from "@/components/landing/Demo";
-import { HeroStage } from "@/components/landing/HeroStage";
-import { MobileMenu } from "@/components/landing/MobileMenu";
+import hero from "@/components/landing/hero.module.css";
+import HeroExperience from "@/components/landing/HeroExperience";
+import { SiteHeader } from "@/components/landing/SiteHeader";
 import { StockChart } from "@/components/landing/StockChart";
 import { WeekStrip } from "@/components/landing/WeekStrip";
 import { SCENARIOS, lateLabel } from "@/lib/landing";
@@ -42,50 +43,25 @@ export default function LandingPage() {
         Langsung ke isi
       </a>
 
-      <header className={styles.header}>
-        <div className={styles.wrap}>
-          <a href="#utama" className={styles.brand}>
-            RePasok
-          </a>
-          <nav aria-label="Navigasi utama">
-            <a href="#cara-kerja">Cara kerja</a>
-            <a href="#teknologi">Teknologi</a>
-            <span className={styles.soon}>
-              Masuk <small>segera</small>
-            </span>
-          </nav>
-          <MobileMenu />
-          <a href="#coba" className={styles.primary}>
-            Coba demo
-          </a>
-        </div>
-      </header>
+      <SiteHeader />
 
       <main id="utama">
-        <div className={styles.heroShell}>
-          <section className={styles.hero} aria-labelledby="judul">
-            <div className={`${styles.wrap} ${styles.heroText}`}>
-              <div className={styles.heroCopy}>
-                <h1 id="judul">
-                  Pasokan tepat waktu. <span>Usaha terus berjalan.</span>
-                </h1>
-                <p className={styles.lead}>
-                  Agen AI untuk membantu toko dan distributor menyusun ulang jadwal pasokan.
-                </p>
-                <div className={styles.actions}>
-                  <a href="#coba" className={styles.primary}>
-                    Coba demo
-                  </a>
-                  <a href="#cara-kerja" className={styles.secondary}>
-                    Pelajari cara kerja
-                  </a>
-                </div>
-                <p className={styles.note}>
-                  Contoh data sintetis. Usulan jadwal belum disahkan.
-                </p>
+        <div className={hero.band}>
+          <section className={hero.hero} aria-labelledby="judul">
+            <div className={hero.copy}>
+              <h1 id="judul">
+                Barang harus tiba <span>sebelum rak kosong.</span>
+              </h1>
+              <p>
+                RePasok membantu toko dan distributor menemukan jadwal pasokan yang lebih aman berdasarkan kondisi
+                stok, kebutuhan penjualan, dan kapasitas penyimpanan.
+              </p>
+              <div className={hero.actions}>
+                <a href="#coba">Coba simulasi</a>
+                <a href="#cara-kerja">Lihat cara kerja</a>
               </div>
             </div>
-            <HeroStage />
+            <HeroExperience />
           </section>
         </div>
 

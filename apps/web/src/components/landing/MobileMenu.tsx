@@ -1,9 +1,9 @@
 "use client";
 
-import styles from "@/app/landing.module.css";
+import styles from "./hero.module.css";
 
 /** Menu layar kecil. <details> bawaan; ditutup lagi setelah tautan dipilih. */
-export function MobileMenu() {
+export function MobileMenu({ items }: { items: { href: string; label: string }[] }) {
   return (
     <details
       className={styles.menu}
@@ -13,11 +13,11 @@ export function MobileMenu() {
     >
       <summary>Menu</summary>
       <nav aria-label="Navigasi ponsel">
-        <a href="#cara-kerja">Cara kerja</a>
-        <a href="#teknologi">Teknologi</a>
-        <span className={styles.soon}>
-          Masuk <small>segera</small>
-        </span>
+        {items.map((item) => (
+          <a key={item.href} href={item.href}>
+            {item.label}
+          </a>
+        ))}
       </nav>
     </details>
   );

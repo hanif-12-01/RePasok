@@ -94,7 +94,7 @@ Next.js 16 dan TypeScript (Node.js 22) · Python 3.12, FastAPI, Pydantic 2 · Po
         ├── src/components/      # Komponen landing, AppShell, StatusBadge
         ├── assets-src/blender/  # Skrip render maket 3D
         ├── src/lib/             # Klien API dan tipe
-        └── e2e/                 # Playwright (masih kerangka, dilewati)
+        └── e2e/                 # Playwright (hero landing; alur tiga pihak masih dilewati)
 ```
 
 ## Menjalankan Secara Lokal

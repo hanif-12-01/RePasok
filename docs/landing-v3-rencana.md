@@ -1,7 +1,7 @@
-# Rencana Landing V3 (Checkpoint A, menunggu persetujuan)
+# Rencana Landing V3
 
 Tanggal audit: 24 Desember 2026. Acuan: `RePasok_Master_Prompt_Landing_V3.md`.
-Belum ada kode halaman yang diubah untuk V3.
+Status: rencana disetujui; B1 dan B2 selesai dibuat dan diuji (bagian 9 dan 10). B3 dan seterusnya belum dikerjakan.
 
 Wireframe: [desktop](../apps/web/assets-src/v3-wireframe/wireframe-desktop.png) · [ponsel](../apps/web/assets-src/v3-wireframe/wireframe-mobile.png).
 Gambar 3D di wireframe masih render diam (EEVEE); kontrolnya belum berfungsi.
@@ -93,7 +93,7 @@ B1 didahulukan karena itulah risiko terbesar. Kode V3 ditulis di rute `/` yang s
 
 ## 9. Hasil B1 (uji 3D, 24 Desember 2026)
 
-Rute uji: `/lab/3d`. Halaman `/` belum diubah.
+Rute uji `/lab/3d` sudah dihapus setelah hero dipasang di `/` pada B2.
 
 | Diuji di Edge, laptop Intel Iris Xe | Hasil |
 | --- | --- |
@@ -107,7 +107,37 @@ Rute uji: `/lab/3d`. Halaman `/` belum diubah.
 
 Belum diuji: ponsel fisik, Safari dan Firefox, jaringan lambat, pembaca layar.
 
-Belum dibuat (B2): mode `Kondisi awal` / `Usulan RePasok`, `Jeda gerak`, ayunan diam, zoom manual,
-tombol `Aktifkan 3D` untuk perangkat lemah, dan tes Playwright di repo.
-
 Penyimpangan dari rencana: kamera perspektif lensa panjang (bukan ortografis) supaya sama persis dengan poster.
+
+## 10. Hasil B2 (hero penuh di `/`, 24 Desember 2026)
+
+Tes: `apps/web/e2e/hero.spec.ts`, 14 lulus di Edge terhadap server dev. Satu tes lama (`smoke.spec.ts`) masih di-`skip`.
+
+```powershell
+cd apps/web; $env:PLAYWRIGHT_CHANNEL = "msedge"; npm run test:e2e
+```
+
+| Uji | Hasil |
+| --- | --- |
+| V01 | 1440x900, 1366x768, 390x844, dan 320 px: judul dan CTA terbaca, tanpa geser mendatar |
+| V02 | Seret, titik Gudang/A/B/C, putar ±25°, zoom 0,9–1,25, jeda, dan reset mengubah kamera dan info |
+| V03 | A H6 → H2, B H2 → H6, C tetap; label `Belum disetujui`; posisi kendaraan tidak berubah |
+| V12 | GLB gagal, WebGL mati, dan tanpa JavaScript: poster, angka, dan tautan tetap ada; demo berjalan di dua kasus pertama |
+
+| Ukuran di build produksi, lokal tanpa pembatasan jaringan | Desktop 1440 | Ponsel 390 |
+| --- | --- | --- |
+| Unduhan awal `/` | ±1,2 MB (termasuk 3D) | ±440 KB (3D belum dimuat) |
+| Pergeseran tata letak (CLS) | 0,003 | 0,000 |
+
+Render berhenti saat hero di luar layar. Seret: median 16,6 ms per frame di laptop Intel Iris Xe.
+
+Belum diuji: ponsel fisik, Safari dan Firefox, jaringan lambat, pembaca layar, serta pemilihan otomatis
+`Tampilan ringan` untuk hemat data dan memori kecil (yang diuji hanya ponsel).
+
+Perilaku yang perlu diketahui tim:
+
+- Ponsel, mode hemat data, dan perangkat bermemori kecil mulai dari `Tampilan ringan`; 3D dinyalakan lewat tombol.
+- `Reset tampilan` juga mengembalikan mode ke `Kondisi awal` dan pilihan ke Toko A.
+- Menu `Kendali AI` sementara menuju bagian `#teknologi` sampai tahap D.
+- Header belum menandai bagian yang sedang dibuka (diminta brief 5.1); dikerjakan bersama bagian lain halaman.
+- `Masuk segera` dihapus dari header, tetapi masih ada di footer sampai bagian penutup dikerjakan.
