@@ -90,3 +90,24 @@ B1 didahulukan karena itulah risiko terbesar. Kode V3 ditulis di rute `/` yang s
 - Gudang, A, B, C disusun ulang dalam satu alas; susunan hero lama tidak dipakai.
 - Ponsel memakai poster lebih dulu, bukan langsung 3D.
 - Flowlity tidak bisa dibuka dari sini (domain tidak ter-resolve); prinsipnya diambil dari uraian brief.
+
+## 9. Hasil B1 (uji 3D, 24 Desember 2026)
+
+Rute uji: `/lab/3d`. Halaman `/` belum diubah.
+
+| Diuji di Edge, laptop Intel Iris Xe | Hasil |
+| --- | --- |
+| Pilih toko lewat label, keyboard, dan klik model | berfungsi |
+| Putar (tombol dan geser) | berhenti di ±25°, sekitar 60 fps |
+| Ponsel 390 dan 320 px (emulasi) | tanpa geser mendatar; geser tegak tetap menggulir |
+| WebGL mati atau GLB gagal | poster dan label tetap berfungsi |
+| Poster lawan 3D | selisih rata-rata warna di bawah 1% |
+| Unduhan `/lab/3d` (build produksi) | ±1,0 MB: model 462 KB, chunk 3D 159 KB, decoder 87 KB, poster 97 KB |
+| Konsol | tanpa error selain `favicon.ico` yang belum ada |
+
+Belum diuji: ponsel fisik, Safari dan Firefox, jaringan lambat, pembaca layar.
+
+Belum dibuat (B2): mode `Kondisi awal` / `Usulan RePasok`, `Jeda gerak`, ayunan diam, zoom manual,
+tombol `Aktifkan 3D` untuk perangkat lemah, dan tes Playwright di repo.
+
+Penyimpangan dari rencana: kamera perspektif lensa panjang (bukan ortografis) supaya sama persis dengan poster.

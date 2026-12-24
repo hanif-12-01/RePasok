@@ -35,3 +35,16 @@ The images have a transparent background and a baked soft shadow, meant for a `#
 View transform is Standard. The mint dashed lines are an information overlay, not a route for goods.
 `anchors.json` is rewritten from the camera projection on every hero render, so re-run both steps
 after moving a building or a camera.
+
+## Panggung hero V3 (`network.py`)
+
+Model interaktif dan posternya berasal dari satu skrip, jadi keduanya selalu cocok:
+
+```powershell
+& $blender --background --factory-startup --python apps/web/assets-src/blender/network.py -- --glb apps/web/public/landing/v3/network.glb
+& $blender --background --factory-startup --python apps/web/assets-src/blender/network.py -- --still $scratch
+```
+
+`--still` menulis `stage-desktop.png`, `stage-mobile.png`, dan titik label `.json`. Simpan PNG sebagai
+`public/landing/v3/poster-{desktop,mobile}.webp` dan gabungkan titiknya ke `posters.json`.
+Kamera poster harus sama dengan `VIEWS` di `src/components/landing/network.ts`.
