@@ -184,6 +184,11 @@ class ToolEvent(BaseModel):
     occurred_at: datetime
 
 
+class PendingInput(BaseModel):
+    store_id: str
+    reason_code: str
+
+
 class AnalysisStatusResponse(BaseModel):
     job_id: str
     order_id: str
@@ -194,6 +199,12 @@ class AnalysisStatusResponse(BaseModel):
     proposal_id: str | None = None
     # Status usulan saat ini (mis. DRAFT atau STALE); tugas yang selesai tidak berubah.
     proposal_state: str | None = None
+    # Tugas terbaru untuk pesanan dan tujuan yang sama, bila hasil tugas ini tidak berlaku lagi.
+    replacement_job_id: str | None = None
+    # "MOCK" berarti hasil model tiruan, bukan Gemini. Null bila belum ada peristiwa.
+    model_mode: str | None = None
+    # Toko yang datanya masih ditunggu.
+    pending_inputs: list[PendingInput] = Field(default_factory=list)
 
 
 # --- Usulan ---
@@ -226,6 +237,14 @@ class ProposalSummaryResponse(BaseModel):
     expires_at: datetime | None = None
     # Bentuknya bergantung peran; lihat docs/api-contract.md.
     my_impact: dict[str, Any] = Field(default_factory=dict)
+
+
+class ProposalListItem(ProposalSummaryResponse):
+    published_at: datetime | None = None
+
+
+class ProposalListResponse(BaseModel):
+    items: list[ProposalListItem]
 
 
 class ProposalAssignment(BaseModel):

@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import func, select, text, tuple_
+from sqlalchemy import Select, func, or_, select, text, tuple_
 from sqlalchemy.orm import Session
 
 from app.agent.executor import INACTIVE_ORDER_STATUSES
@@ -46,6 +46,8 @@ from app.schemas.contracts import (
     ProposalDecisionResponse,
     ProposalHistoryEvent,
     ProposalHistoryResponse,
+    ProposalListItem,
+    ProposalListResponse,
     ProposalSummaryResponse,
     ScheduleChange,
 )
@@ -62,6 +64,9 @@ from app.services.proposal_state import (
     release_holds,
 )
 from app.services.views import as_utc
+
+# Daftar usulan memuat paling banyak sekian baris terbaru.
+LIST_LIMIT = 50
 
 # Kode galat untuk usulan yang sudah tidak bisa diubah.
 _CLOSED_STATES = {
@@ -95,35 +100,56 @@ def _error(state: str) -> ApiError:
     return ApiError(*_CLOSED_STATES[state])
 
 
-def _find_case(db: Session, actor: SessionActor, proposal_id: str) -> _Case:
-    """Muat usulan sesuai lingkup pemanggil; di luar lingkup dijawab 404."""
-    row = db.execute(
+def _visible(case: _Case, actor: SessionActor) -> bool:
+    if len(case.orders) != 2 or any(s.distributor_id != actor.distributor_id for s in case.slots.values()):
+        return False
+    # Toko hanya melihat usulan yang sudah diterbitkan dan mengundangnya.
+    return actor.role != "STORE" or (
+        actor.store_id in case.store_ids and case.proposal.published_at is not None
+    )
+
+
+def _load_cases(db: Session, actor: SessionActor, query: Select) -> list[_Case]:
+    """Muat usulan hasil `query` (Proposal, SimulationRun, AgentJob) yang boleh dilihat pemanggil."""
+    rows = db.execute(query).all()
+    order_ids = {order_id for _, run, _ in rows for order_id in run.pair_ids["order_ids"]}
+    pairs = {
+        order.id: (order, slot)
+        for order, slot in db.execute(
+            select(Order, Slot).join(Slot, Order.slot_id == Slot.id).where(Order.id.in_(order_ids))
+        )
+    }
+    cases = []
+    for proposal, run, job in rows:
+        order_a, order_b = run.pair_ids["order_ids"]
+        found = {o: pairs[o] for o in (order_a, order_b) if o in pairs}
+        case = _Case(
+            proposal=proposal,
+            run=run,
+            job=job,
+            order_ids=(order_a, order_b),
+            orders={o: order for o, (order, _) in found.items()},
+            slots={o: slot for o, (_, slot) in found.items()},
+        )
+        if _visible(case, actor):
+            cases.append(case)
+    return cases
+
+
+def _case_query() -> Select:
+    return (
         select(Proposal, SimulationRun, AgentJob)
         .join(SimulationRun, Proposal.run_id == SimulationRun.id)
         .join(AgentJob, SimulationRun.job_id == AgentJob.id)
-        .where(Proposal.id == proposal_id)
-    ).first()
-    if row is None:
-        raise not_found()
-    proposal, run, job = row
-    order_a, order_b = run.pair_ids["order_ids"]
-    pairs = db.execute(
-        select(Order, Slot).join(Slot, Order.slot_id == Slot.id).where(Order.id.in_((order_a, order_b)))
-    ).all()
-    case = _Case(
-        proposal=proposal,
-        run=run,
-        job=job,
-        order_ids=(order_a, order_b),
-        orders={order.id: order for order, _ in pairs},
-        slots={order.id: slot for order, slot in pairs},
     )
-    if len(case.orders) != 2 or any(s.distributor_id != actor.distributor_id for s in case.slots.values()):
+
+
+def _find_case(db: Session, actor: SessionActor, proposal_id: str) -> _Case:
+    """Muat usulan sesuai lingkup pemanggil; di luar lingkup dijawab 404."""
+    cases = _load_cases(db, actor, _case_query().where(Proposal.id == proposal_id))
+    if not cases:
         raise not_found()
-    # Toko hanya melihat usulan yang sudah diterbitkan dan mengundangnya.
-    if actor.role == "STORE" and (actor.store_id not in case.store_ids or proposal.published_at is None):
-        raise not_found()
-    return case
+    return cases[0]
 
 
 def _lock_proposal(db: Session, proposal_id: str) -> Proposal:
@@ -315,6 +341,7 @@ def _impact(db: Session, actor: SessionActor, case: _Case) -> dict[str, Any]:
                 }
                 for order_id in case.order_ids
             ],
+            "job_id": case.job.id,
             "swap_class": case.run.swap_class,
             "reason_code": case.run.metrics.get("reason_code"),
             "cost_change_idr": 0,
@@ -354,6 +381,39 @@ def get_proposal(db: Session, actor: SessionActor, proposal_id: str, trace_id: s
     if expire_due(db, [proposal_id], trace_id):
         db.commit()
     return _summary(db, actor, _find_case(db, actor, proposal_id))
+
+
+def list_proposals(db: Session, actor: SessionActor, trace_id: str) -> ProposalListResponse:
+    own = select(Order.id).join(Slot, Order.slot_id == Slot.id).where(
+        Slot.distributor_id == actor.distributor_id
+    )
+    if actor.role == "STORE":
+        own = own.where(Order.store_id == actor.store_id)
+    own_ids = db.scalars(own).all()
+    if not own_ids:
+        return ProposalListResponse(items=[])
+    pair = SimulationRun.pair_ids["order_ids"]
+    query = (
+        _case_query()
+        .where(or_(*(pair.contains([order_id]) for order_id in own_ids)))
+        .order_by(Proposal.created_at.desc(), Proposal.id)
+        .limit(LIST_LIMIT)
+    )
+    if actor.role == "STORE":
+        query = query.where(Proposal.published_at.is_not(None))
+    cases = _load_cases(db, actor, query)
+    if expire_due(db, [case.proposal.id for case in cases], trace_id):
+        db.commit()
+        cases = _load_cases(db, actor, query)
+    return ProposalListResponse(
+        items=[
+            ProposalListItem(
+                **_summary(db, actor, case).model_dump(),
+                published_at=as_utc(case.proposal.published_at) if case.proposal.published_at else None,
+            )
+            for case in cases
+        ]
+    )
 
 
 def publish_proposal(

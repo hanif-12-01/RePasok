@@ -71,6 +71,8 @@ def test_new_stock_answers_request_and_queues_new_job(world, login, answering):
     assert (new.order_id, new.goal, new.status) == ("PO-A", "Cari jadwal aman", "QUEUED")
     assert (new.input_version != old.input_version) == (answering == "toko_a")
     assert _answered(world) == {store_id: True}
+    closed = distributor.get(f"/analyses/{old_id}").json()
+    assert (closed["pending_inputs"], closed["replacement_job_id"]) == ([], new.id)
     # Permintaan analisis identik mengembalikan tugas baru itu.
     assert distributor.post("/analyses", body).json()["job_id"] == new.id
 
@@ -88,6 +90,9 @@ def test_unrelated_stock_leaves_request_open(world, login):
     assert toko_b.post("/stocks", _stock(sku="SKU-LAIN")).status_code == 201  # SKU lain
     assert _answered(world) == {"store-b": False}
     assert [(j.id, j.status) for j in _jobs(world)] == [(job_id, "WAITING_INPUT")]
+    assert distributor.get(f"/analyses/{job_id}").json()["pending_inputs"] == [
+        {"store_id": "store-b", "reason_code": "STOCK_DATA_STALE"}
+    ]
 
 
 @pytest.mark.parametrize("status", ["QUEUED", "RUNNING", "WAITING_INPUT"])

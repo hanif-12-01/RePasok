@@ -62,6 +62,10 @@ def _create(db: Session, actor: SessionActor, payload: OrderCreateRequest) -> Or
     slot = db.get(Slot, payload.slot_id)
     if store_in_scope is None or slot is None or slot.distributor_id != actor.distributor_id:
         raise not_found()
+    if not payload.earliest <= slot.eta_date <= payload.latest:
+        raise ApiError(
+            422, "ETA_OUTSIDE_WINDOW", "Tanggal tiba slot berada di luar rentang penerimaan toko."
+        )
 
     order = Order(
         id=new_id("order"),

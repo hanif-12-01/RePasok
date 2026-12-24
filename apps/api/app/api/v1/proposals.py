@@ -19,6 +19,7 @@ from app.schemas.contracts import (
     ProposalDecisionRequest,
     ProposalDecisionResponse,
     ProposalHistoryResponse,
+    ProposalListResponse,
     ProposalPublishRequest,
     ProposalSummaryResponse,
 )
@@ -31,6 +32,19 @@ router = APIRouter()
 
 def _trace_id(request: Request) -> str:
     return getattr(request.state, "trace_id", None) or new_trace_id()
+
+
+@router.get(
+    "/proposals",
+    response_model=ProposalListResponse,
+    summary="Usulan terbaru sesuai pihak terkait",
+)
+def list_proposals(
+    request: Request,
+    actor: SessionActor = Depends(require_session_actor),
+    db: Session = Depends(get_api_session),
+):
+    return proposal_workflow.list_proposals(db, actor, _trace_id(request))
 
 
 @router.get(

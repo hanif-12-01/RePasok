@@ -13,8 +13,8 @@ pytestmark = pytest.mark.integration
 SLOT = {
     "route_id": "RUTE-KUPANG",
     "service": "REGULER",
-    "eta_date": "2027-01-05",
-    "cutoff_at": "2027-01-04T10:00:00+08:00",
+    "eta_date": "2099-01-05",
+    "cutoff_at": "2099-01-04T10:00:00+08:00",
     "cost_idr": 150000,
 }
 
@@ -31,7 +31,7 @@ def test_replay_returns_stored_response_and_conflict_on_different_body(world, lo
     again = user.post("/slots", SLOT, key="kunci-1")
     assert first.status_code == again.status_code == 201
     assert first.json() == again.json()
-    assert first.json()["cutoff_at"] == "2027-01-04T02:00:00Z"
+    assert first.json()["cutoff_at"] == "2099-01-04T02:00:00Z"
     assert _slot_count(world) == before + 1
 
     changed = user.post("/slots", {**SLOT, "cost_idr": 1}, key="kunci-1")
@@ -59,8 +59,8 @@ def test_order_creation_and_patch_rules(login):
         "qty": 5,
         "unit": "unit",
         "slot_id": slot_id,
-        "earliest": "2027-01-01",
-        "latest": "2027-01-07",
+        "earliest": "2099-01-01",
+        "latest": "2099-01-07",
     }
     created = distributor.post("/orders", order)
     assert created.status_code == 201, created.text

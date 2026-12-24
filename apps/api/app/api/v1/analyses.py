@@ -13,15 +13,17 @@ from app.agent.tools import ALLOWED_TOOL_NAMES
 from app.api.deps import distributor_read, distributor_write, require_idempotency_key
 from app.api.errors import ApiError, new_trace_id, not_found
 from app.db import get_api_session
-from app.models.entities import AgentEvent, AgentJob, Order, Proposal, Slot
+from app.models.entities import AgentEvent, AgentJob, InputRequest, Order, Proposal, Slot
 from app.schemas.contracts import (
     AnalysisCreateRequest,
     AnalysisCreateResponse,
     AnalysisStatusResponse,
+    PendingInput,
     ToolEvent,
 )
 from app.services.analysis_jobs import ACTIVE_STATUSES, enqueue_analysis
 from app.services.auth import SessionActor
+from app.services.data_changes import SUPERSEDED_CODE
 from app.services.idempotency_store import run_idempotent
 from app.services.views import as_utc
 
@@ -40,6 +42,22 @@ def _find_job(db: Session, actor: SessionActor, job_id: str, *, lock: bool = Fal
     if job is None:
         raise not_found()
     return job
+
+
+def _replacement_job_id(db: Session, job: AgentJob, proposal_state: str | None) -> str | None:
+    if job.result_code != SUPERSEDED_CODE and proposal_state != "STALE":
+        return None
+    return db.scalar(
+        select(AgentJob.id)
+        .where(
+            AgentJob.order_id == job.order_id,
+            AgentJob.goal == job.goal,
+            AgentJob.id != job.id,
+            AgentJob.created_at >= job.created_at,
+        )
+        .order_by(AgentJob.created_at.desc(), AgentJob.id)
+        .limit(1)
+    )
 
 
 def _status(db: Session, job: AgentJob) -> AnalysisStatusResponse:
@@ -69,6 +87,19 @@ def _status(db: Session, job: AgentJob) -> AnalysisStatusResponse:
         reason_code=job.result_code,
         proposal_id=job.proposal_id,
         proposal_state=proposal_state,
+        replacement_job_id=_replacement_job_id(db, job, proposal_state),
+        model_mode=next(
+            (mode for e in reversed(events) if (mode := e.payload_redacted.get("model_mode"))), None
+        ),
+        pending_inputs=[
+            PendingInput(store_id=request.store_id, reason_code=request.reason_code)
+            for request in db.scalars(
+                select(InputRequest)
+                .where(InputRequest.job_id == job.id, InputRequest.answered_at.is_(None))
+                .order_by(InputRequest.store_id)
+            )
+            if job.status == "WAITING_INPUT"
+        ],
     )
 
 
