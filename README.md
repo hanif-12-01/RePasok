@@ -2,9 +2,35 @@
 
 # RePasok
 
-**Menukar dua jadwal penerimaan barang antar toko, tanpa membuat salah satu toko kehabisan stok atau menerima barang melebihi kapasitasnya.**
+**Menyusun ulang jadwal pasokan agar toko tidak kehabisan stok atau kebanjiran barang, tanpa menimbulkan risiko baru.**
 
-RePasok *(sebelumnya TukarGiliran)* adalah proyek untuk **GDGoC IPB Software Development Tech League 2026**. Pelanggan utamanya distributor antarpulau yang melayani toko daring independen. Distributor mengendalikan alokasi barang sebelum label pengiriman dibuat, dan kedua toko menentukan sendiri apakah bersedia menerima tanggal baru. Agen AI memeriksa kondisi dan mencari jalan keluar; manusia yang memutuskan.
+RePasok *(sebelumnya TukarGiliran)*, *Collaborative Supply Scheduling*, adalah proyek untuk **GDGoC IPB Software Development Tech League 2026**. Pelanggan utamanya distributor antarpulau yang melayani toko daring independen.
+
+Agen AI memeriksa kondisi stok dan jadwal, lalu menyimpulkan apa yang sebaiknya dilakukan. **Menukar jadwal hanyalah salah satu kemungkinan.** Toko dan distributor yang memutuskan; server memeriksa ulang sebelum jadwal diubah. Yang bertukar hanya giliran tiba, bukan barang antar toko.
+
+## Lima Hasil Analisis
+
+| Hasil | Kapan | Di API |
+| --- | --- | --- |
+| Pertahankan jadwal | Jadwal sekarang masih aman | `BASELINE_ALREADY_SAFE` |
+| Minta klarifikasi | Data penting kurang atau basi | `INPUT_REQUESTED` (tugas `WAITING_INPUT`) |
+| Usulkan pertukaran | Ada pasangan yang memenuhi syarat dan aman di semua skenario | `DRAFT_CREATED` |
+| Tidak ada solusi layak | Tidak ada pasangan yang memenuhi syarat atau aman | `NO_ELIGIBLE_CANDIDATE`, `NO_SAFE_CANDIDATE` |
+| Analisis tidak lengkap | Batas waktu, batas alat, atau model gagal | tugas `INCOMPLETE` atau `FAILED` |
+
+Analisis yang tidak lengkap tidak pernah dilaporkan sebagai "tidak ada alternatif".
+
+## Alur Penggunaan
+
+1. **Toko** mencatat stok, kapasitas, dan kebutuhan harian. **Distributor** mencatat pesanan dan jadwal kirim.
+2. **Distributor** memulai analisis untuk pesanan yang berisiko.
+3. **Agen** menyelidiki. Bila data kurang atau basi, agen bertanya dan menunggu input; bila ada pasangan yang lolos, agen menyimpan draf.
+4. **Distributor** meninjau dan menerbitkan usulan. Kedua pesanan ditahan.
+5. **Kedua toko** menyetujui atau menolak, masing-masing untuk tokonya sendiri.
+6. **Distributor** mengesahkan. Server menghitung ulang dari data terbaru, lalu menukar dua jadwal sekaligus.
+7. Semua peristiwa tercatat di riwayat.
+
+Bila data berubah di tengah jalan, usulan lama menjadi `STALE`, persetujuan lama gugur, analisis diulang otomatis, dan persetujuan harus diberikan lagi. Bila ditolak atau lewat batas waktu, jadwal tidak berubah.
 
 ## Kasus yang Diselesaikan
 
@@ -14,13 +40,16 @@ Dua toko masing-masing memesan 20 unit barang yang sama. Toko A perlu barang leb
 | --- | --- | --- |
 | A, stok 12 dari 30 | Tiba hari ke-6. Permintaan 4 unit/hari menyisakan 12 unit tak terpenuhi. | Tiba hari ke-2. Stok setelah penerimaan 24 unit; permintaan tujuh hari terpenuhi. |
 | B, stok 30 dari 40 | Tiba hari ke-2. Permintaan 2 unit/hari membuat stok saat tiba 46 unit. | Tiba hari ke-6. Stok setelah penerimaan 38 unit; masih ada ruang 2 unit. |
+| C, stok 28 dari 40 | Tiba hari ke-2. Permintaan 2 unit/hari membuat stok saat tiba 44 unit. | Calon pasangan kedua untuk A. |
+
+**Saat data berubah.** Pasangan A–B dipilih lebih dulu karena mencegah kelebihan stok lebih banyak (6 unit, C hanya 4). Setelah Toko A setuju, Toko B memperbarui kebutuhan menjadi 5 unit/hari. Usulan A–B langsung gugur; saat dihitung ulang, B akan kekurangan 5 unit bila kirimannya terlambat sehari. Analisis ulang mengusulkan A–C, Toko A dan C menyetujui dari awal, dan Toko B tetap pada jadwalnya.
 
 ## Fitur Utama
 
 | Kemampuan | Yang dilakukan sistem |
 | --- | --- |
 | Data toko | Toko memasukkan stok, kapasitas, permintaan, dan waktu pembaruan. Distributor mencatat pesanan dan kesempatan kirim. |
-| Pemantauan | Saat data berubah, usulan yang sudah tidak berlaku ditandai dan analisis diulang. |
+| Pemantauan perubahan | Saat stok atau pesanan berubah, usulan terkait ditandai tidak berlaku dan analisisnya diulang. Belum ada pemindaian risiko berkala. |
 | Pencarian pasangan | Pesanan setara disaring, dua jadwal dibandingkan, dan empat kemungkinan keterlambatan diuji. |
 | Persetujuan | Kedua toko memberi keputusan sendiri; distributor mengesahkan pertukaran. |
 | Riwayat | Data yang dipakai, alat yang dipanggil, alasan berhenti, serta jadwal sebelum dan sesudah perubahan dapat diperiksa. |
@@ -36,6 +65,14 @@ Pesanan disaring dulu: distributor, SKU, satuan, jumlah, layanan, biaya, dan rut
 | `FAIL` | Jadwal usulan normal sudah menimbulkan kekurangan atau kelebihan kapasitas. |
 | `FRAGILE` | Aman bila tepat waktu, gagal bila ada yang terlambat satu hari. Usulan ditahan. |
 | `PASS` | Keempat skenario aman, dan jadwal awal memang berisiko. Hanya kelas ini yang diusulkan. |
+
+Bila lebih dari satu pasangan lolos, urutannya ditentukan kode, bukan model: penurunan kekurangan terbesar, lalu penurunan puncak kelebihan stok, batas perubahan paling awal, dan ID pesanan.
+
+## Batas Versi Pertama
+
+Satu distributor, tiga toko pada koridor yang sama, pertukaran dua toko, satu kiriman aktif per SKU per toko, horizon tujuh hari, dan data stok berumur paling lama 24 jam.
+
+Tidak termasuk: pembayaran, ERP, marketplace, optimasi rute, prediksi permintaan, banyak distributor, pertukaran berantai, dan notifikasi eksternal.
 
 ## Peran Agen dan Manusia
 
