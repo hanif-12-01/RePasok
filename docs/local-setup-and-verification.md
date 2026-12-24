@@ -31,7 +31,7 @@ Perintah dijalankan dari akar repositori kecuali disebut lain.
 | `pytest` di dalam citra `api` tanpa `TEST_DATABASE_URL` | 92 lulus, 69 dilewati |
 | `worker` tanpa `GEMINI_API_KEY` | Keluar dengan pesan "worker tidak dijalankan" |
 
-**Belum diverifikasi:** layanan `web` di Compose; tes Playwright (masih placeholder yang di-skip); `worker` sebagai layanan jangka panjang; HTTPS; skrip init pada volume database lama; evaluasi Gemini langsung yang disengaja. Typecheck dan build kerangka web lolos. UI web belum dikerjakan.
+**Belum diverifikasi:** layanan `web` di Compose; tes Playwright alur tiga pihak (masih placeholder yang di-skip; landing sudah punya tes, lihat [landing-v3-rencana.md](landing-v3-rencana.md)); `worker` sebagai layanan jangka panjang; HTTPS; skrip init pada volume database lama; evaluasi Gemini langsung yang disengaja. Typecheck dan build kerangka web lolos. UI web belum dikerjakan.
 
 Versi yang dipakai saat verifikasi: Python 3.12 (venv `apps/api/.venv`), Docker 29.10.2, Docker Compose 5.8.1, citra `postgres:17-alpine`. Dependensi Python dikunci di `apps/api/uv.lock`; dependensi web di `apps/web/package-lock.json`.
 

@@ -1,0 +1,419 @@
+{
+  "note": "Data sintetis. Dihasilkan dari app/domain/simulation.py; jangan diubah manual.",
+  "qty": 20,
+  "storeA": {
+    "stock": 12,
+    "capacity": 30,
+    "demand": 4
+  },
+  "cases": {
+    "ab": {
+      "partner": "B",
+      "partnerDemand": 2,
+      "partnerCapacity": 40,
+      "partnerStock": 30,
+      "swapClass": "PASS",
+      "reasonCode": "SAFE_IMPROVEMENT",
+      "baseline": {
+        "arrivalDay": {
+          "a": 6,
+          "partner": 2
+        },
+        "closing": {
+          "a": [
+            8,
+            4,
+            0,
+            0,
+            0,
+            20,
+            16
+          ],
+          "partner": [
+            28,
+            46,
+            44,
+            42,
+            40,
+            38,
+            36
+          ]
+        },
+        "scenarios": [
+          {
+            "lateA": 0,
+            "latePartner": 0,
+            "shortageA": 12,
+            "shortagePartner": 0,
+            "excessA": 0,
+            "excessPartner": 6,
+            "safe": false
+          },
+          {
+            "lateA": 1,
+            "latePartner": 0,
+            "shortageA": 16,
+            "shortagePartner": 0,
+            "excessA": 0,
+            "excessPartner": 6,
+            "safe": false
+          },
+          {
+            "lateA": 0,
+            "latePartner": 1,
+            "shortageA": 12,
+            "shortagePartner": 0,
+            "excessA": 0,
+            "excessPartner": 4,
+            "safe": false
+          },
+          {
+            "lateA": 1,
+            "latePartner": 1,
+            "shortageA": 16,
+            "shortagePartner": 0,
+            "excessA": 0,
+            "excessPartner": 4,
+            "safe": false
+          }
+        ]
+      },
+      "proposed": {
+        "arrivalDay": {
+          "a": 2,
+          "partner": 6
+        },
+        "closing": {
+          "a": [
+            8,
+            24,
+            20,
+            16,
+            12,
+            8,
+            4
+          ],
+          "partner": [
+            28,
+            26,
+            24,
+            22,
+            20,
+            38,
+            36
+          ]
+        },
+        "scenarios": [
+          {
+            "lateA": 0,
+            "latePartner": 0,
+            "shortageA": 0,
+            "shortagePartner": 0,
+            "excessA": 0,
+            "excessPartner": 0,
+            "safe": true
+          },
+          {
+            "lateA": 1,
+            "latePartner": 0,
+            "shortageA": 0,
+            "shortagePartner": 0,
+            "excessA": 0,
+            "excessPartner": 0,
+            "safe": true
+          },
+          {
+            "lateA": 0,
+            "latePartner": 1,
+            "shortageA": 0,
+            "shortagePartner": 0,
+            "excessA": 0,
+            "excessPartner": 0,
+            "safe": true
+          },
+          {
+            "lateA": 1,
+            "latePartner": 1,
+            "shortageA": 0,
+            "shortagePartner": 0,
+            "excessA": 0,
+            "excessPartner": 0,
+            "safe": true
+          }
+        ]
+      }
+    },
+    "ac": {
+      "partner": "C",
+      "partnerDemand": 2,
+      "partnerCapacity": 40,
+      "partnerStock": 28,
+      "swapClass": "PASS",
+      "reasonCode": "SAFE_IMPROVEMENT",
+      "baseline": {
+        "arrivalDay": {
+          "a": 6,
+          "partner": 2
+        },
+        "closing": {
+          "a": [
+            8,
+            4,
+            0,
+            0,
+            0,
+            20,
+            16
+          ],
+          "partner": [
+            26,
+            44,
+            42,
+            40,
+            38,
+            36,
+            34
+          ]
+        },
+        "scenarios": [
+          {
+            "lateA": 0,
+            "latePartner": 0,
+            "shortageA": 12,
+            "shortagePartner": 0,
+            "excessA": 0,
+            "excessPartner": 4,
+            "safe": false
+          },
+          {
+            "lateA": 1,
+            "latePartner": 0,
+            "shortageA": 16,
+            "shortagePartner": 0,
+            "excessA": 0,
+            "excessPartner": 4,
+            "safe": false
+          },
+          {
+            "lateA": 0,
+            "latePartner": 1,
+            "shortageA": 12,
+            "shortagePartner": 0,
+            "excessA": 0,
+            "excessPartner": 2,
+            "safe": false
+          },
+          {
+            "lateA": 1,
+            "latePartner": 1,
+            "shortageA": 16,
+            "shortagePartner": 0,
+            "excessA": 0,
+            "excessPartner": 2,
+            "safe": false
+          }
+        ]
+      },
+      "proposed": {
+        "arrivalDay": {
+          "a": 2,
+          "partner": 6
+        },
+        "closing": {
+          "a": [
+            8,
+            24,
+            20,
+            16,
+            12,
+            8,
+            4
+          ],
+          "partner": [
+            26,
+            24,
+            22,
+            20,
+            18,
+            36,
+            34
+          ]
+        },
+        "scenarios": [
+          {
+            "lateA": 0,
+            "latePartner": 0,
+            "shortageA": 0,
+            "shortagePartner": 0,
+            "excessA": 0,
+            "excessPartner": 0,
+            "safe": true
+          },
+          {
+            "lateA": 1,
+            "latePartner": 0,
+            "shortageA": 0,
+            "shortagePartner": 0,
+            "excessA": 0,
+            "excessPartner": 0,
+            "safe": true
+          },
+          {
+            "lateA": 0,
+            "latePartner": 1,
+            "shortageA": 0,
+            "shortagePartner": 0,
+            "excessA": 0,
+            "excessPartner": 0,
+            "safe": true
+          },
+          {
+            "lateA": 1,
+            "latePartner": 1,
+            "shortageA": 0,
+            "shortagePartner": 0,
+            "excessA": 0,
+            "excessPartner": 0,
+            "safe": true
+          }
+        ]
+      }
+    },
+    "abAfterChange": {
+      "partner": "B",
+      "partnerDemand": 5,
+      "partnerCapacity": 40,
+      "partnerStock": 30,
+      "swapClass": "FRAGILE",
+      "reasonCode": "SHORTAGE_IF_LATE",
+      "baseline": {
+        "arrivalDay": {
+          "a": 6,
+          "partner": 2
+        },
+        "closing": {
+          "a": [
+            8,
+            4,
+            0,
+            0,
+            0,
+            20,
+            16
+          ],
+          "partner": [
+            25,
+            40,
+            35,
+            30,
+            25,
+            20,
+            15
+          ]
+        },
+        "scenarios": [
+          {
+            "lateA": 0,
+            "latePartner": 0,
+            "shortageA": 12,
+            "shortagePartner": 0,
+            "excessA": 0,
+            "excessPartner": 0,
+            "safe": false
+          },
+          {
+            "lateA": 1,
+            "latePartner": 0,
+            "shortageA": 16,
+            "shortagePartner": 0,
+            "excessA": 0,
+            "excessPartner": 0,
+            "safe": false
+          },
+          {
+            "lateA": 0,
+            "latePartner": 1,
+            "shortageA": 12,
+            "shortagePartner": 0,
+            "excessA": 0,
+            "excessPartner": 0,
+            "safe": false
+          },
+          {
+            "lateA": 1,
+            "latePartner": 1,
+            "shortageA": 16,
+            "shortagePartner": 0,
+            "excessA": 0,
+            "excessPartner": 0,
+            "safe": false
+          }
+        ]
+      },
+      "proposed": {
+        "arrivalDay": {
+          "a": 2,
+          "partner": 6
+        },
+        "closing": {
+          "a": [
+            8,
+            24,
+            20,
+            16,
+            12,
+            8,
+            4
+          ],
+          "partner": [
+            25,
+            20,
+            15,
+            10,
+            5,
+            20,
+            15
+          ]
+        },
+        "scenarios": [
+          {
+            "lateA": 0,
+            "latePartner": 0,
+            "shortageA": 0,
+            "shortagePartner": 0,
+            "excessA": 0,
+            "excessPartner": 0,
+            "safe": true
+          },
+          {
+            "lateA": 1,
+            "latePartner": 0,
+            "shortageA": 0,
+            "shortagePartner": 0,
+            "excessA": 0,
+            "excessPartner": 0,
+            "safe": true
+          },
+          {
+            "lateA": 0,
+            "latePartner": 1,
+            "shortageA": 0,
+            "shortagePartner": 5,
+            "excessA": 0,
+            "excessPartner": 0,
+            "safe": false
+          },
+          {
+            "lateA": 1,
+            "latePartner": 1,
+            "shortageA": 0,
+            "shortagePartner": 5,
+            "excessA": 0,
+            "excessPartner": 0,
+            "safe": false
+          }
+        ]
+      }
+    }
+  }
+}

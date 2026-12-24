@@ -1,0 +1,120 @@
+.chart {
+  margin: 0;
+}
+
+.chart figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 16px;
+  font-size: 15px;
+}
+
+.readout {
+  color: #52645c;
+  font-variant-numeric: tabular-nums;
+}
+
+.readout b {
+  color: #16362c;
+}
+
+.chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 8px;
+}
+
+.chart text {
+  fill: #52645c;
+  font-size: 12.5px;
+}
+
+.chart text[data-active="true"] {
+  fill: #16362c;
+  font-weight: 800;
+}
+
+.grid {
+  stroke: #e7ebe3;
+}
+
+.capacity {
+  stroke: #16362c;
+  stroke-dasharray: 2 4;
+}
+
+.cursor {
+  stroke: #a9b5ab;
+  stroke-width: 1.5;
+  transition: transform 0.2s ease;
+}
+
+.series path {
+  fill: none;
+  stroke-width: 1.5;
+  opacity: 0.65;
+}
+
+.series[data-active="true"] path {
+  stroke-width: 3.5;
+  opacity: 1;
+}
+
+.series circle {
+  stroke: #fff;
+  stroke-width: 2;
+}
+
+.series[data-series="awal"] path {
+  stroke: #b96b22;
+  stroke-dasharray: 7 5;
+}
+
+.series[data-series="awal"] circle {
+  fill: #b96b22;
+}
+
+.series[data-series="usulan"] path {
+  stroke: #187d59;
+}
+
+.series[data-series="usulan"] circle {
+  fill: #187d59;
+}
+
+.chart summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: #125c42;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.chart table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart :is(th, td) {
+  padding: 6px 8px;
+  border-bottom: 1px solid #d8ded4;
+  text-align: left;
+}
+
+@media (max-width: 600px) {
+  .chart text {
+    font-size: 19px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cursor {
+    transition: none;
+  }
+}
