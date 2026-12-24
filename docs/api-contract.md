@@ -96,20 +96,37 @@ Yang **belum** divalidasi server: urutan transisi status label (status boleh mun
 ```json
 {
   "job_id": "job-...",
+  "order_id": "PO-A",
   "status": "RUNNING",
   "stage": "CANDIDATES",
   "tools": [{"seq": 1, "tool": "read_case", "result_code": "OK", "occurred_at": "..."}],
   "reason_code": null,
-  "proposal_id": null
+  "proposal_id": null,
+  "proposal_state": null
 }
 ```
 
+  - `proposal_state`: status usulan saat ini (mis. `DRAFT` atau `STALE`); tugas yang sudah selesai tidak berubah statusnya.
   - `status`: `QUEUED`, `RUNNING`, `WAITING_INPUT`, `COMPLETED`, `CLOSED`, `INCOMPLETE`, `FAILED`, `CANCELLED`.
   - `stage` diambil dari peristiwa terakhir (`START`, `NEEDS_INPUT`, `CASE_READ`, `CANDIDATES`, `SIMULATING`, `RANKED`), atau `null`.
   - `tools` hanya memuat 7 alat agen; nomor `seq` bisa berlompatan karena baris internal disaring.
   - `reason_code`: `DRAFT_CREATED`, `INPUT_REQUESTED`, `BASELINE_ALREADY_SAFE`, `NO_ELIGIBLE_CANDIDATE`, `NO_SAFE_CANDIDATE`, `SUPERSEDED_BY_NEW_DATA`, `INPUT_CHANGED`, `ORDER_NOT_FOUND`, `TIME_LIMIT`, `TOOL_LIMIT`, `CANDIDATE_LIMIT`, `MODEL_UNAVAILABLE`, `MODEL_NO_TOOL_CALL`, `INTERNAL_ERROR`, `RECOVERY_EXHAUSTED`.
 - `POST /analyses/{id}/cancel` → bentuk yang sama. Tugas yang sudah selesai → `409 JOB_NOT_CANCELLABLE`; membatalkan tugas yang sudah `CANCELLED` tetap `200`.
 - Toko mendapat `403`; distributor lain mendapat `404`.
+
+### Usulan (rancangan, endpoint masih `501`)
+
+Bentuk berikut sudah ada di `apps/api/app/schemas/contracts.py`, tetapi belum dipakai untuk menghasilkan respons.
+
+| Endpoint | Body permintaan | Respons yang direncanakan |
+| --- | --- | --- |
+| `GET /proposals/{id}` | — | `{proposal_id, revision, state, expires_at, my_impact}` |
+| `POST /proposals/{id}/publish` | **belum ditetapkan** | **belum ditetapkan** |
+| `POST /proposals/{id}/decisions` | `{revision, choice: "APPROVE" \| "REJECT"}` | `{proposal_id, revision, state, my_choice}` |
+| `POST /proposals/{id}/commit` | `{revision}` | **belum ditetapkan** |
+| `GET /proposals/{id}/history` | — | **belum ditetapkan** |
+
+Isi `my_impact` per peran juga belum ditetapkan.
 
 ## Efek Samping Perubahan Data
 
