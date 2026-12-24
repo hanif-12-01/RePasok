@@ -1,0 +1,107 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{width:1400px;font-family:"Plus Jakarta Sans",system-ui,sans-serif;background:#E9ECE5;color:#212B28;padding:36px}
+  h1{font-size:30px;color:#153F35;letter-spacing:-.02em}
+  .sub{font-size:15px;color:#55625e;margin:6px 0 26px}
+  section{display:grid;grid-template-columns:900px 1fr;gap:28px;background:#fff;border-radius:20px;padding:18px;margin-bottom:20px}
+  .frame{position:relative;width:900px;height:562.5px;border-radius:12px;overflow:hidden;background:#F7F8F3}
+  .frame>img{position:absolute;inset:0;width:100%;height:100%}
+  h2{font-size:21px;color:#153F35}
+  .time{display:inline-block;margin:6px 0 14px;font-size:13px;font-weight:700;background:#E2F0EA;color:#153F35;border-radius:99px;padding:3px 12px}
+  dl{display:grid;gap:11px;font-size:14px;line-height:1.5}
+  dt{font-size:12px;font-weight:700;color:#0B7E63}
+  .pin{position:absolute;transform:translate(-50%,-100%);background:#fff;border-radius:99px;padding:5px 11px;font-size:12px;font-weight:700;color:#153F35;box-shadow:0 8px 20px rgba(21,63,53,.18);white-space:nowrap}
+  .pin::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#153F35;margin-right:6px;vertical-align:1px}
+  .pin.amber::before{background:#B76C21}
+  .headline{position:absolute;left:4%;top:17%;font-weight:800;font-size:30px;line-height:1.1;letter-spacing:-.03em;color:#153F35}
+  .headline span{display:block;color:#0B7E63}
+  .headline div{display:flex;gap:8px;margin-top:14px}
+  .headline i{font-style:normal;font-size:12px;letter-spacing:0;background:#153F35;color:#fff;border-radius:9px;padding:8px 14px}
+  .headline i.ghost{background:transparent;color:#153F35;border:1.5px solid #153F35}
+  .card{position:absolute;width:250px;background:rgba(255,255,255,.97);border-radius:16px;padding:12px 14px;font-size:12px;line-height:1.45;box-shadow:0 16px 40px rgba(16,42,35,.22)}
+  .card header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:3px}
+  .card header b{font-size:15px;color:#153F35}
+  .card em{font-style:normal;font-weight:700;font-size:10.5px;border-radius:99px;padding:2px 8px;background:#E2F0EA;color:#153F35}
+  .card em.amber{background:#FBEBDA;color:#8a4f12}
+  .card strong{color:#153F35}
+  .week{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin:8px 0 6px}
+  .week span{height:24px;border-radius:6px;background:#F1F3EE;display:grid;place-items:center;font-size:10px;font-weight:700;color:#66736e}
+  .week .old{background:#fff;border:1.5px dashed #B76C21;color:#8a4f12}
+  .week .new{background:#153F35;color:#fff}
+  .move s{color:#8a4f12}.move strong{color:#0B7E63;font-size:14px}
+  .swap{position:absolute;transform:translateX(-50%);text-align:center}
+  .swap i{display:grid;place-items:center;width:46px;height:46px;margin:0 auto 5px;border-radius:50%;background:#0B7E63;color:#fff;font-size:22px;font-style:normal;border:3px solid #fff}
+  .swap b{display:inline-block;background:#fff;border-radius:99px;padding:3px 10px;font-size:11.5px;color:#153F35;white-space:nowrap}
+  .links{position:absolute;inset:0;width:100%;height:100%}
+  .links path{fill:none;stroke:#0B7E63;stroke-width:.45;stroke-dasharray:1.4 1;stroke-linecap:round}
+  .links circle{fill:#9DCDB6;stroke:#0B7E63;stroke-width:.3}
+  .chip,.result{position:absolute;background:rgba(255,255,255,.97);border-radius:14px;padding:11px 15px;font-size:13px;font-weight:700;color:#153F35;box-shadow:0 14px 34px rgba(16,42,35,.2)}
+  .chip small,.result small{display:block;font-size:11px;font-weight:600;color:#55625e;margin-top:2px}
+  .result p{font-weight:600;line-height:1.7}.result s{color:#8a4f12}.result strong{color:#0B7E63}
+  .rail{position:absolute;display:flex;gap:6px;list-style:none;font-size:12px;font-weight:700}
+  .rail li{background:#fff;border-radius:99px;padding:7px 14px;color:#66736e;box-shadow:0 10px 24px rgba(16,42,35,.16)}
+  .rail li.done{background:#E2F0EA;color:#153F35}.rail li.on{background:#153F35;color:#fff}
+</style></head><body>
+<h1>Storyboard RePasok: tujuh frame diam</h1>
+<p class="sub">Animasi belum dibuat. Rentang waktu hanya acuan urutan; pengunjung bebas menggulir. Semua teks dan angka adalah HTML di atas gambar, dengan data sintetis dari simulator.</p>
+<section><div class="frame"><img src="../hero-v2/hero-desktop.webp" alt=""><div class="headline">Pasokan tepat waktu.<span>Usaha terus berjalan.</span><div><i>Coba demo</i><i class="ghost">Pelajari cara kerja</i></div></div><span class="pin amber" style="left:51.74%;top:45.32%">Toko A</span><span class="pin" style="left:78.16%;top:49.05%">Toko B</span><span class="pin" style="left:64.18%;top:24.00%">Toko C</span><span class="pin" style="left:88.36%;top:18.81%">Gudang distributor</span></div>
+  <div><h2>HERO</h2><span class="time">0–6 dtk</span>
+  <dl><div><dt>Kamera</dt><dd>Tiga perempat, seluruh jaringan. Dolly masuk pelan sekitar 4%.</dd></div><div><dt>Teks HTML</dt><dd>Tagline, dua tombol, nama toko dan gudang.</dd></div>
+  <div><dt>Gerak</dt><dd>Rute gudang ke toko menyala tipis sekali. Tidak menahan tombol.</dd></div><div><dt>Lanjut ke</dt><dd>Kamera mendekat ke Toko A.</dd></div></dl></div></section>
+<section><div class="frame"><img src="frame-p1.webp" alt=""><span class="pin amber" style="left:63.64%;top:16.77%">Toko A</span>
+  <div class="card" style="left:3%;top:30%">
+    <header><b>Toko A</b><em class="amber">Stok menipis</em></header>
+    <p>Sisa 12 unit · terjual 4 per hari</p>
+    <div class="week"><span class="">H1</span><span class="">H2</span><span class="">H3</span><span class="">H4</span><span class="">H5</span><span class="new">H6</span><span class="">H7</span></div>
+    <p class="move">Jadwal tiba <b>H6</b></p>
+  </div></div>
+  <div><h2>P1 · masalah</h2><span class="time">6–9 dtk</span>
+  <dl><div><dt>Kamera</dt><dd>Dolly mendekati Toko A sampai rak kosongnya terbaca.</dd></div><div><dt>Teks HTML</dt><dd>12 unit, 4 unit per hari, tiba H6.</dd></div>
+  <div><dt>Gerak</dt><dd>Kartu kalender muncul, lalu lencana amber.</dd></div><div><dt>Lanjut ke</dt><dd>Pan ke kanan menuju Toko B.</dd></div></dl></div></section>
+<section><div class="frame"><img src="frame-p2.webp" alt=""><span class="pin" style="left:31.13%;top:16.32%">Toko B</span>
+  <div class="card" style="right:3%;top:30%">
+    <header><b>Toko B</b><em class="">Rak hampir penuh</em></header>
+    <p>30 dari 40 unit · terjual 2 per hari</p><p><strong>Kiriman H2 melebihi rak 6 unit</strong></p>
+    <div class="week"><span class="">H1</span><span class="new">H2</span><span class="">H3</span><span class="">H4</span><span class="">H5</span><span class="">H6</span><span class="">H7</span></div>
+    <p class="move">Jadwal tiba <b>H2</b></p>
+  </div></div>
+  <div><h2>P2 · kondisi toko lain</h2><span class="time">9–12 dtk</span>
+  <dl><div><dt>Kamera</dt><dd>Pan dengan jarak dan sudut yang sama seperti P1.</dd></div><div><dt>Teks HTML</dt><dd>30 unit, 2 unit per hari, tiba H2.</dd></div>
+  <div><dt>Gerak</dt><dd>Kartu B muncul. B tidak digambarkan memberi barang.</dd></div><div><dt>Lanjut ke</dt><dd>Zoom keluar ke jaringan.</dd></div></dl></div></section>
+<section><div class="frame"><img src="frame-s1.webp" alt="">
+  <svg class="links" viewBox="0 0 100 62.5" preserveAspectRatio="none">
+    <path d="M64.61 4.375 Q 45.675 13.625 26.740000000000002 36.875"/><circle cx="64.61" cy="4.375" r=".8"/><circle cx="26.740000000000002" cy="36.875" r=".8"/><path d="M64.61 4.375 Q 62.875 14.943749999999998 61.14000000000001 39.512499999999996"/><circle cx="64.61" cy="4.375" r=".8"/><circle cx="61.14000000000001" cy="39.512499999999996" r=".8"/>
+  </svg><span class="pin amber" style="left:26.74%;top:59.00%">Toko A · H6</span><span class="pin" style="left:61.14%;top:63.22%">Toko B · H2</span><span class="pin" style="left:64.61%;top:7.00%">Gudang distributor</span><div class="chip" style="left:3%;bottom:5%">Simulasi stok H1–H7 · mencari jadwal yang bisa ditukar<small>Garis menunjukkan data jadwal, bukan perpindahan barang</small></div></div>
+  <div><h2>S1 · solusi</h2><span class="time">12–16 dtk</span>
+  <dl><div><dt>Kamera</dt><dd>Zoom keluar dan naik, gudang serta kedua toko terlihat.</dd></div><div><dt>Teks HTML</dt><dd>Status simulasi dan pencarian pasangan.</dd></div>
+  <div><dt>Gerak</dt><dd>Garis data mint tergambar dari gudang ke kedua jadwal.</dd></div><div><dt>Lanjut ke</dt><dd>Kamera turun ke depan kedua toko.</dd></div></dl></div></section>
+<section><div class="frame"><img src="frame-s2.webp" alt="">
+  <div class="card" style="left:13%;bottom:4%">
+    <header><b>Toko A</b><em class="amber">Stok menipis</em></header>
+    
+    <div class="week"><span class="">H1</span><span class="new">H2</span><span class="">H3</span><span class="">H4</span><span class="">H5</span><span class="old">H6</span><span class="">H7</span></div>
+    <p class="move">Tiba <s>H6</s> → <strong>H2</strong></p>
+  </div>
+  <div class="card" style="right:13%;bottom:4%">
+    <header><b>Toko B</b><em class="">Rak hampir penuh</em></header>
+    
+    <div class="week"><span class="">H1</span><span class="old">H2</span><span class="">H3</span><span class="">H4</span><span class="">H5</span><span class="new">H6</span><span class="">H7</span></div>
+    <p class="move">Tiba <s>H2</s> → <strong>H6</strong></p>
+  </div><div class="swap" style="left:50%;bottom:9%"><i>⇄</i><b>Belum disahkan</b></div></div>
+  <div><h2>S2 · usulan</h2><span class="time">16–20 dtk</span>
+  <dl><div><dt>Kamera</dt><dd>Menghadap depan, ruang bawah disisakan untuk dua kartu.</dd></div><div><dt>Teks HTML</dt><dd>Usulan pertukaran. Pesanan tetap 20 unit per toko.</dd></div>
+  <div><dt>Gerak</dt><dd>Dua tanggal bertukar tempat. Jumlah barang tidak berubah.</dd></div><div><dt>Lanjut ke</dt><dd>Kamera mundur untuk menampilkan tiga pihak.</dd></div></dl></div></section>
+<section><div class="frame"><img src="frame-hitl.webp" alt=""><span class="pin" style="left:23.85%;top:46.67%">Toko A · Setuju ✓</span><span class="pin" style="left:59.58%;top:52.43%">Toko B · Setuju ✓</span><span class="pin amber" style="left:68.91%;top:7.00%">Distributor · Sahkan</span><ol class="rail" style="right:3%;bottom:5%"><li class="done">Menunggu dua toko</li><li class="on">Siap disahkan</li><li>Jadwal resmi</li></ol></div>
+  <div><h2>HITL · persetujuan</h2><span class="time">20–24 dtk</span>
+  <dl><div><dt>Kamera</dt><dd>Lebar dan diam. Tiga pihak terlihat sekaligus.</dd></div><div><dt>Teks HTML</dt><dd>Setuju, Setuju, Sahkan. Server memeriksa ulang sebelum mengesahkan.</dd></div>
+  <div><dt>Gerak</dt><dd>Tanda centang muncul satu per satu. Status maju hanya bila syarat terpenuhi.</dd></div><div><dt>Lanjut ke</dt><dd>Mobil distributor berangkat ke Toko A.</dd></div></dl></div></section>
+<section><div class="frame"><img src="frame-result.webp" alt=""><span class="pin" style="left:37.75%;top:15.28%">Toko A · tiba H2</span><span class="pin" style="left:80.39%;top:20.92%">Toko B · tiba H6</span><div class="result" style="left:3%;bottom:5%"><small>Contoh simulasi, data sintetis</small>
+           <p>Kekurangan Toko A <s>12</s> → <strong>0 unit</strong></p>
+           <p>Kelebihan rak Toko B <s>6</s> → <strong>0 unit</strong></p>
+           <p>4 dari 4 kombinasi keterlambatan tetap aman</p></div></div>
+  <div><h2>RESULT · hasil</h2><span class="time">24–28 dtk</span>
+  <dl><div><dt>Kamera</dt><dd>Rendah di depan Toko A saat mobil berhenti.</dd></div><div><dt>Teks HTML</dt><dd>Jadwal baru dan hasil simulasi.</dd></div>
+  <div><dt>Gerak</dt><dd>Mobil dari gudang tiba di Toko A. Rak kedua toko tetap berisi.</dd></div><div><dt>Lanjut ke</dt><dd>Selesai, tombol Coba demo.</dd></div></dl></div></section>
+</body></html>

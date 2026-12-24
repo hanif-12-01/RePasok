@@ -1,0 +1,92 @@
+# Rencana Landing V3 (Checkpoint A, menunggu persetujuan)
+
+Tanggal audit: 24 Desember 2026. Acuan: `RePasok_Master_Prompt_Landing_V3.md`.
+Belum ada kode halaman yang diubah untuk V3.
+
+Wireframe: [desktop](../apps/web/assets-src/v3-wireframe/wireframe-desktop.png) · [ponsel](../apps/web/assets-src/v3-wireframe/wireframe-mobile.png).
+Gambar 3D di wireframe masih render diam (EEVEE); kontrolnya belum berfungsi.
+
+## 1. Hasil audit
+
+| Hal | Keadaan |
+| --- | --- |
+| Branch | `feat/landing-page` dari `0221c5f`; seluruh landing, aset, dan dokumen **belum di-commit** |
+| Remote | `main` `e8fe604` (README baru) lebih maju satu commit; perubahan README lokal perlu direkonsiliasi |
+| Stack | Next 16.5.3, React 19.3.1, TypeScript 5.9.3, Playwright 1.66.1 (baru satu smoke test yang dilewati) |
+| Rute | `/` landing. `/kondisi-toko`, `/antrean`, `/analisis/[id]`, `/usulan/[id]`, `/pengesahan/[id]`, `/riwayat` masih kerangka |
+| Repositori | Publik, jadi tautan `Lihat repositori` boleh dipakai |
+| Fixture | Cocok dengan tabel brief (`ab` PASS 4/4, `ac` PASS 4/4, `abAfterChange` FRAGILE 2/4) |
+| Higgsfield | Akun yang dicek tidak punya kredit; klip sinematik ditunda (P1) |
+
+CTA `Masuk` dan `Buka aplikasi` dihilangkan selama rute aplikasi masih kerangka.
+
+## 2. Yang dipakai ulang
+
+| Aset atau kode | Pemakaian di V3 |
+| --- | --- |
+| `assets-src/blender/hero.py`, `render.py` | Sumber geometri untuk GLB dan poster |
+| Enam frame storyboard | Tur cara kerja versi ringan dan fallback |
+| `Demo.tsx` | Alur setuju, stale, dan replanning; dipindah ke reducer murni dengan penjaga transisi |
+| `StockChart.tsx` | Ditambah hari terkendali agar sinkron dengan scrubber |
+| `WeekStrip.tsx`, `MobileMenu.tsx`, `landing.ts`, fixture | Dipakai apa adanya atau dengan perubahan kecil |
+
+`HeroStage.tsx` dan hero terang yang sudah terpasang diganti.
+
+## 3. Peta halaman dan komponen
+
+| Bagian | Latar | Komponen | State |
+| --- | --- | --- | --- |
+| Hero Model Explorer | forest | `HeroExperience`, `NetworkScene`, `SceneHotspots` | mode, titik terpilih, kamera, jeda |
+| Tantangan | ivory | `ProblemNarrative` | fokus A/B, hari |
+| Cara kerja (tur 4 bab) | gelap | `GuidedSupplyTour` | bab |
+| Schedule Lab | ivory | `ScheduleLab`, `StockChart`, `StockVisual` | mode, hari, putar |
+| Kendali AI dan persetujuan (`#coba`) | terang | `DecisionDemo` (reducer murni) | fase usulan |
+| Penutup | gelap | footer | — |
+
+`page.tsx` tetap Server Component. Hanya satu canvas WebGL yang aktif.
+
+## 4. Dependensi baru
+
+| Paket | Versi | Lisensi | Alasan |
+| --- | --- | --- | --- |
+| `three` | 0.188.0 (19 MB terurai, di-lazy-load) | MIT | Merender GLB, orbit terbatas, hotspot |
+| `@types/three` (dev) | 0.188.0 | MIT | Tipe |
+
+Tidak memakai React Three Fiber atau drei. Fiber 9.8.2 mensyaratkan React `<19.4`, sedangkan proyek memakai `^19`; satu adegan cukup ditulis langsung dengan Three.js, sama seperti ThermoBreath.
+
+## 5. Uji kelayakan 3D yang sudah dilakukan
+
+Adegan hero saat ini diekspor dari Blender dan digabung per kelompok dan material:
+904 objek menjadi 133 mesh, 62.640 segitiga, GLB 3,9 MB atau **0,59 MB dengan Draco**.
+
+Belum diuji: tampilan dan kelancaran di peramban. Cahaya real-time akan lebih datar daripada render Cycles.
+
+## 6. Urutan kerja
+
+| Tahap | Isi | Selesai bila |
+| --- | --- | --- |
+| B1 | Uji 3D di peramban: ekspor panggung gelap, putar, pilih toko | Tim melihatnya berjalan dan menyetujui tampilannya |
+| B2 | Hero penuh: poster, hotspot, mode, jeda, reset, fallback | V01, V02, V03, V12 |
+| B3 | Tantangan dan Schedule Lab | V05, V06 |
+| C | Tur empat bab | V04 |
+| D | Kendali AI dan persetujuan | V07–V11 |
+| E | Aksesibilitas, performa, dokumentasi, tes Playwright | V13, V15, V16 |
+
+B1 didahulukan karena itulah risiko terbesar. Kode V3 ditulis di rute `/` yang sama.
+
+## 7. Risiko
+
+| Risiko | Penanganan |
+| --- | --- |
+| Tampilan 3D real-time jauh di bawah render | B1; bila tidak layak, poster render dengan interaksi lapisan HTML, dan V3 tidak disebut final |
+| Ponsel lemah | Poster dahulu, tombol `Aktifkan 3D` |
+| Pekerjaan lama hilang atau tercampur | Satu commit lokal cadangan sebelum B1, tanpa `.claude/`, tanpa push |
+| Cakupan terlalu besar | P0 saja; suara dan video menyusul |
+| Penggunaan AI dan guidebook | `docs/ai-usage-declaration.md` diperbarui tiap tahap; tim wajib meninjau dan mampu menjelaskan kodenya |
+
+## 8. Bedanya dari brief
+
+- H1 di 1440 px sebesar 74 px agar pas tiga baris.
+- Gudang, A, B, C disusun ulang dalam satu alas; susunan hero lama tidak dipakai.
+- Ponsel memakai poster lebih dulu, bukan langsung 3D.
+- Flowlity tidak bisa dibuka dari sini (domain tidak ter-resolve); prinsipnya diambil dari uraian brief.
