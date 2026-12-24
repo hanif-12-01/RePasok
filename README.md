@@ -55,7 +55,7 @@ kedaluwarsa, atau data sumbernya berubah.
 ## Status
 
 - **Sudah ada di API:** autentikasi, stok, slot, pesanan, analisis agen, penerbitan usulan, keputusan toko, pengesahan, dan riwayat.
-- **Landing page publik:** ada di `/`, berisi model 3D, pembanding jadwal, dan demo persetujuan berdata sintetis yang berjalan di peramban ([hasil uji dan batasan](docs/landing-v3-rencana.md)).
+- **Landing page publik:** ada di `/`, berisi foto ilustrasi ([sumber](docs/landing-foto.md)), pembanding jadwal, dan demo persetujuan berdata sintetis yang berjalan di peramban ([hasil uji dan batasan](docs/landing-v3-rencana.md)).
 - **Belum ada:** antarmuka aplikasi untuk toko dan distributor (enam layar operasional masih kerangka) dan *deployment*.
 - **Belum diuji:** Gemini sungguhan secara sengaja. Tes agen memakai model tiruan.
 
@@ -92,7 +92,7 @@ Next.js 16 dan TypeScript (Node.js 22) · Python 3.12, FastAPI, Pydantic 2 · Po
     └── web/                     # Next.js
         ├── src/app/             # Landing page (/) dan kerangka layar operasional
         ├── src/components/      # Komponen landing, AppShell, StatusBadge
-        ├── assets-src/blender/  # Skrip render maket 3D
+        ├── assets-src/blender/  # Skrip maket 3D lama, tidak dipakai halaman
         ├── src/lib/             # Klien API dan tipe
         └── e2e/                 # Playwright (landing; alur tiga pihak masih dilewati)
 ```

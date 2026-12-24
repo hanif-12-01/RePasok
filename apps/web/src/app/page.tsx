@@ -4,7 +4,7 @@ import styles from "@/app/landing.module.css";
 import { DecisionDemo } from "@/components/landing/DecisionDemo";
 import { GuidedSupplyTour } from "@/components/landing/GuidedSupplyTour";
 import hero from "@/components/landing/hero.module.css";
-import HeroExperience from "@/components/landing/HeroExperience";
+import { Photo } from "@/components/landing/Photo";
 import { ProblemNarrative } from "@/components/landing/ProblemNarrative";
 import { ScheduleLab } from "@/components/landing/ScheduleLab";
 import { SiteHeader } from "@/components/landing/SiteHeader";
@@ -49,7 +49,9 @@ export default function LandingPage() {
                 <a href="#cara-kerja">Lihat cara kerja</a>
               </div>
             </div>
-            <HeroExperience />
+            <div className={hero.visual}>
+              <Photo name="toko" className={hero.photo} sizes="(max-width: 900px) 100vw, 60vw" priority />
+            </div>
           </section>
         </div>
 
@@ -132,14 +134,8 @@ export default function LandingPage() {
               </div>
             </dl>
             <figure className={styles.wide}>
-              <img
-                src="/landing/v3/closing.webp"
-                alt="Ilustrasi kendaraan distributor berhenti di depan Toko A, dengan rak ketiga toko terisi dan gudang di belakang"
-                width={2000}
-                height={1080}
-                loading="lazy"
-              />
-              <figcaption>Ilustrasi sesudah pertukaran disahkan dalam simulasi</figcaption>
+              <Photo name="pembeli" sizes="(max-width: 1440px) 100vw, 1310px" />
+              <figcaption>Fotonya ilustrasi, bukan toko dalam simulasi</figcaption>
             </figure>
             <div className={styles.actions}>
               <a href="#coba">Coba simulasi</a>
@@ -158,6 +154,11 @@ export default function LandingPage() {
             <p>
               Prototipe untuk GDGoC IPB Software Development Tech League 2026. Halaman ini memakai data sintetis; layar
               aplikasinya masih dikerjakan.
+            </p>
+            <p>
+              Foto ilustrasi dari Pexels: Tom Fisk, Roy Broo, Noval Gani, Narasimhan AVPL, Tiger Lily, Daniel Andraski,
+              Yan Krukau, Pavel Danilyuk, fajri nugroho, dan Firman Marek_Brew. Toko dan orang di dalamnya tidak terkait
+              dengan RePasok.
             </p>
           </div>
           <nav aria-label="Navigasi bawah">

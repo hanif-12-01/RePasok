@@ -209,3 +209,20 @@ Kontras teks diperiksa dengan skrip pada setiap tahap demo di 1440 dan 390 px: t
 3. Di Kendali AI: `Cari jadwal aman` → `Terbitkan usulan` → `Setujui sebagai Toko A` → `Kebutuhan Toko B naik (2 → 5)`.
 4. Usulan A–B batal. `Lihat hasil analisis ulang` → draf A–C.
 5. Di bagian persetujuan: terbitkan → `Toko A: setuju` → `Toko C: setuju` → `Distributor: sahkan pertukaran`.
+
+## 12. Perubahan sesudah tinjauan tim: foto menggantikan 3D
+
+Berlaku sejak 24 Desember 2026 dan mengalahkan bagian 1 sampai 11 bila berbeda. Keterangan tentang model 3D, WebGL,
+tampilan ringan, angka performa, serta tangkapan layar dan `walkthrough.mp4` di atas menggambarkan versi sebelumnya
+(commit `3269523`).
+
+| Catatan tim | Yang diubah |
+| --- | --- |
+| Bar kontrol dan label "Belum disetujui" di hero dihapus | Hero kini hanya judul, dua tombol, dan satu foto |
+| Pakai foto, semuanya realistis | Sepuluh foto ([sumber dan lisensi](landing-foto.md)); komponen 3D dan paket `three` dihapus |
+| Tantangan terlalu kosong | Toko A dan B tampil berdampingan, masing-masing dengan foto dan grafik tujuh hari, lalu ringkasan penyebabnya |
+| Tur terlalu berjarak | Jarak antarbab dirapatkan; bab dan fotonya tetap utuh di layar saat dipilih |
+
+Hasil Playwright pada build produksi (Edge): 32 lulus, 1 dilewati (`smoke.spec.ts`, alur aplikasi tiga pihak belum ada).
+Waktu tampil gambar utama (LCP) di laptop pengembang, satu kali ukur: 424 ms pada 1440 px dan 224 ms pada lebar 390 px.
+Belum diuji: ponsel fisik, Safari, Firefox, dan pembaca layar.

@@ -12,8 +12,10 @@
 
 .chapters li {
   display: grid;
-  align-content: center;
-  min-height: 74vh;
+  align-content: start;
+  min-height: 34vh;
+  padding-bottom: 52px;
+  scroll-margin-top: 130px;
   opacity: 0.74;
   transition: opacity 0.25s ease;
 }
@@ -22,9 +24,10 @@
   opacity: 1;
 }
 
-/* bab terakhir setinggi panggung supaya panggungnya tetap utuh saat bab ini di tengah layar */
+/* bab terakhir setinggi panggung supaya fotonya tetap utuh saat bab ini dibaca */
 .chapters li:last-child {
-  min-height: min(766px, calc(100svh - 87px));
+  min-height: min(740px, calc(100svh - 113px));
+  padding-bottom: 0;
 }
 
 .chapters h3 {
@@ -60,26 +63,23 @@
   height: min(740px, calc(100svh - 113px));
 }
 
-.legend {
-  position: absolute;
-  bottom: 14px;
-  left: 16px;
-  z-index: 3;
-  margin: 0;
-  padding: 7px 12px;
-  border-radius: 8px;
-  background: rgba(16, 41, 35, 0.82);
-  color: #f6f7ef;
-  font-size: 12.5px;
+.photos {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
 }
 
-.legend::before {
-  content: "";
-  display: inline-block;
-  width: 22px;
-  margin-right: 7px;
-  border-top: 3px dashed #b8ed90;
-  vertical-align: middle;
+.photos img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: opacity 0.35s ease;
+}
+
+.photos img[data-on="false"] {
+  opacity: 0;
 }
 
 .detail {
@@ -300,6 +300,7 @@
 @media (max-width: 900px), (max-height: 599px), (prefers-reduced-motion: reduce) {
   .chapters li:nth-child(n) {
     min-height: 0;
+    padding-bottom: 0;
     opacity: 1;
   }
 
@@ -351,17 +352,6 @@
 
   .controls {
     order: 1;
-  }
-
-  .legend {
-    bottom: 10px;
-    left: 10px;
-    max-width: calc(100% - 128px);
-    font-size: 12px;
-  }
-
-  .legend::before {
-    width: 14px;
   }
 }
 

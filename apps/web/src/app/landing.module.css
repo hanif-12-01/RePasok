@@ -165,8 +165,11 @@
 }
 
 .wide img {
-  width: min(1180px, 100%);
-  margin: 0 auto;
+  width: 100%;
+  height: clamp(260px, 44vw, 620px);
+  border-radius: 20px;
+  object-fit: cover;
+  object-position: 50% 8%;
 }
 
 .wide figcaption {

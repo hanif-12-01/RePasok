@@ -1,16 +1,14 @@
 "use client";
 
 // Dua bagian halaman yang memakai satu keadaan: jejak keputusan (#kendali-ai) dan persetujuan (#coba).
-import { useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
+import { useEffect, useReducer, useRef, type ReactNode } from "react";
 
+import { Photo } from "./Photo";
 import { Trace } from "./Trace";
-import { NetworkStage } from "./NetworkStage";
 import { WeekStrip, type WeekRow } from "./WeekStrip";
 import { CheckIcon, WarnIcon } from "./icons";
 import styles from "./decision.module.css";
-import { HOME, type Chips, type NodeId, type Trip } from "./network";
-import stageStyles from "./stage.module.css";
-import { useStage } from "./useStage";
+import { useReducedMotion } from "./useMedia";
 import { START, can, currentCase, decide, officialDays, proposedDays } from "@/lib/decision";
 import type { Action, Approver, Decision, Phase } from "@/lib/decision";
 import { SCENARIOS, SHOPS, totals } from "@/lib/landing";
@@ -26,7 +24,6 @@ const STATUS: Record<Phase, string> = {
   stale: "Tidak berlaku",
 };
 const STEPS: Phase[] = ["draft", "pending", "ready", "committed"];
-const ARRIVED = { at: "A" as const, blend: 0.8, zoom: 1.55 };
 
 /** Penjelasan keadaan sekarang; dibacakan pembaca layar setiap berubah. */
 function Story({ state }: { state: Decision }) {
@@ -102,8 +99,8 @@ function Gate({ name, status, tone, children }: { name: string; status: string; 
 
 export function DecisionDemo() {
   const [state, dispatch] = useReducer(decide, START);
-  const [trip, setTrip] = useState<Trip>("dock");
-  const stage = useStage("demo");
+  const reduced = useReducedMotion();
+  const photo = useRef<HTMLDivElement>(null);
   const story = useRef<HTMLDivElement>(null);
   const { phase, replanned } = state;
   const now = currentCase(state);
@@ -121,31 +118,14 @@ export function DecisionDemo() {
     if (!can(state, action)) return;
     moveFocus.current = focus;
     dispatch(action);
-    if (action.type === "reset") setTrip("dock");
-    if (action.type === "commit") {
-      setTrip("go");
-      stage.ref.current?.scrollIntoView({ behavior: stage.reduced ? "auto" : "smooth", block: "nearest" });
-    }
+    if (action.type === "commit")
+      photo.current?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "nearest" });
   }
 
   const official = officialDays(state);
   const proposed = proposedDays(state);
-  const chips = useMemo<Chips>(() => {
-    const days = officialDays(state);
-    const first = officialDays(START);
-    return Object.fromEntries(
-      (["A", "B", "C"] as const).map((id) => [id, { day: days[id], was: days[id] === first[id] ? undefined : first[id] }]),
-    );
-  }, [state]);
-  const pair = useMemo<NodeId[]>(() => ["A", partner], [partner]);
   const live = proposed !== null;
-  const stock = useMemo(
-    () =>
-      trip === "arrived"
-        ? { A: { units: SHOPS.A.closing.usulan[SHOPS.A.arrival.usulan - 1], capacity: SHOPS.A.capacity } }
-        : undefined,
-    [trip],
-  );
+  const committed = phase === "committed";
 
   const officialRows: WeekRow[] = (["A", "B", "C"] as const).map((id) => ({
     label: `Toko ${id}`,
@@ -282,29 +262,14 @@ export function DecisionDemo() {
 
           <div className={styles.result}>
             <div>
-              <NetworkStage
-                stage={stage}
-                pose={trip === "arrived" ? ARRIVED : HOME}
-                chips={chips}
-                marks={live || phase === "committed" ? pair : undefined}
-                routes={live ? pair : undefined}
-                stock={stock}
-                trip={trip}
-                onTripEnd={() => setTrip((t) => (t === "go" ? "arrived" : t))}
-                paused={stage.reduced}
-                framed
-                alt="Ilustrasi gudang, tiga toko, dan kendaraan distributor"
-              >
-                <p className={stageStyles.badge} data-phase={phase}>
-                  {phase === "committed" ? "Disahkan dalam simulasi" : "Kendaraan belum berangkat"}
-                </p>
-              </NetworkStage>
+              <div className={styles.photos} ref={photo}>
+                <Photo name="kendaraan-dimuat" sizes="(max-width: 1000px) 100vw, 750px" hidden={committed} />
+                <Photo name="kendaraan-jalan" sizes="(max-width: 1000px) 100vw, 750px" hidden={!committed} />
+              </div>
               <p className={styles.caption} role="status">
-                {trip === "dock"
-                  ? "Hari pada label adalah jadwal resmi di simulasi ini. Garis putus-putus adalah alur informasi, bukan rute barang."
-                  : trip === "go"
-                    ? "Ilustrasi: kendaraan berangkat dari gudang menuju Toko A."
-                    : `Ilustrasi: giliran H${official.A} sampai di Toko A. Stok akhir harinya ${stock?.A.units} dari ${SHOPS.A.capacity} unit menurut simulasi.`}
+                {committed
+                  ? `Disahkan dalam simulasi: giliran H${official.A} kini milik Toko A. Stok akhir harinya ${SHOPS.A.closing.usulan[official.A - 1]} dari ${SHOPS.A.capacity} unit. Fotonya ilustrasi.`
+                  : "Kendaraan belum berangkat sampai distributor mengesahkan. Fotonya ilustrasi."}
               </p>
             </div>
             <div className={styles.calendars}>
