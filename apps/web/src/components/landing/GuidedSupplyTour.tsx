@@ -1,44 +1,54 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { DAYS, SCENARIOS, SHOPS, lateLabel, totals } from "@/lib/landing";
-import { Photo, type PhotoName } from "./Photo";
+import { NetworkStage } from "./NetworkStage";
 import { CheckIcon } from "./icons";
+import { HOME, arrivals, type NodeId, type Pose } from "./network";
+import stageStyles from "./stage.module.css";
 import styles from "./tour.module.css";
-import { useMedia, useReducedMotion } from "./useMedia";
+import { useMedia, useStage } from "./useStage";
 
 const { ab, ac } = SCENARIOS.cases;
 const PAIRS = [ab, ac];
 const EMPTY_DAY = SHOPS.A.closing.awal.indexOf(0) + 1; // hari pertama rak A habis
 const DUE = SHOPS.A.arrival.awal;
 
-type Chapter = { title: string; text: string; more: string; photo: PhotoName };
+type Chapter = { title: string; text: string; more: string; pose: Pose; marks: NodeId[]; routes: NodeId[] };
 
 const CHAPTERS: Chapter[] = [
   {
     title: "Deteksi",
     text: `Stok Toko A habis pada akhir H${EMPTY_DAY}, sedangkan kirimannya baru tiba H${DUE}. RePasok menghitung ini sebelum rak kosong.`,
     more: `Dasarnya stok ${SHOPS.A.stock} unit, penjualan ${SHOPS.A.demand} unit per hari, dan jadwal kiriman yang sudah ada.`,
-    photo: "cek-stok",
+    pose: { at: "A", blend: 0.95, zoom: 1.9 },
+    marks: ["A"],
+    routes: [],
   },
   {
     title: "Cari alternatif",
     text: "Agen mencari pesanan lain yang setara: distributor, produk, dan jumlahnya sama, dan belum lewat batas perubahan jadwal.",
     more: "Pada contoh ini Toko B dan Toko C memenuhi syarat. Belum ada jadwal yang berubah.",
-    photo: "gudang",
+    pose: { ...HOME, turn: 9 },
+    marks: ["B", "C"],
+    routes: ["B", "C"],
   },
   {
     title: "Uji rencana",
     text: `Setiap pasangan dihitung pada ${ab.proposed.scenarios.length} kemungkinan keterlambatan, bukan hanya saat semuanya tepat waktu.`,
     more: `B dan C sama-sama menutup kekurangan Toko A. B dipilih karena mencegah kelebihan ${totals(ab, "baseline").excessPartner} unit, sedangkan C ${totals(ac, "baseline").excessPartner} unit.`,
-    photo: "daftar-periksa",
+    pose: { at: "B", blend: 0.45, zoom: 1.35, turn: -6 },
+    marks: ["A", "B"],
+    routes: ["A", "B"],
   },
   {
     title: "Ajukan",
     text: "Hasilnya disimpan sebagai draf. Toko A dan Toko B menyetujui untuk dirinya sendiri, lalu distributor yang mengesahkan.",
     more: "Sampai semuanya setuju, jadwal lama tetap berlaku.",
-    photo: "tanda-tangan",
+    pose: HOME,
+    marks: ["A", "B"],
+    routes: [],
   },
 ];
 
@@ -121,11 +131,12 @@ function SubmitDetail() {
 
 /** Satu panggung, empat bab. Layar lebar mengikuti guliran; layar kecil memakai tombol bab. */
 export function GuidedSupplyTour() {
-  const reduced = useReducedMotion();
+  const stage = useStage("tur");
   const pinned = useMedia("(min-width: 901px) and (min-height: 600px) and (prefers-reduced-motion: no-preference)");
   const [active, setActive] = useState(0);
   const [day, setDay] = useState(1);
   const list = useRef<HTMLOListElement>(null);
+  const chapter = CHAPTERS[active];
 
   // Bab yang melewati garis di sepertiga atas layar menjadi aktif. Guliran tetap milik pengguna.
   useEffect(() => {
@@ -144,10 +155,17 @@ export function GuidedSupplyTour() {
   // Bab 1: stok turun mengikuti fixture sampai sehari sebelum kiriman tiba.
   useEffect(() => {
     if (active !== 0) return setDay(1);
-    if (reduced) return setDay(DUE - 1);
+    if (stage.reduced) return setDay(DUE - 1);
     const timer = setInterval(() => setDay((d) => Math.min(d + 1, DUE - 1)), 650);
     return () => clearInterval(timer);
-  }, [active, reduced]);
+  }, [active, stage.reduced]);
+
+  const chips = useMemo(() => arrivals(active === 2 || active === 3 ? "usulan" : "awal"), [active]);
+  const pins = useMemo<NodeId[]>(() => (active === 0 ? ["A"] : ["warehouse", "A", "B", "C"]), [active]);
+  const stock = useMemo(
+    () => (active === 0 ? { A: { units: SHOPS.A.closing.awal[day - 1], capacity: SHOPS.A.capacity } } : undefined),
+    [active, day],
+  );
 
   function go(next: number) {
     if (pinned) list.current!.children[next].scrollIntoView({ behavior: "smooth", block: "start" });
@@ -168,11 +186,25 @@ export function GuidedSupplyTour() {
       </ol>
 
       <div className={styles.sticky}>
-        <div className={styles.photos}>
-          {CHAPTERS.map((item, i) => (
-            <Photo key={item.photo} name={item.photo} sizes="(max-width: 900px) 100vw, 850px" hidden={i !== active} />
-          ))}
-        </div>
+        <NetworkStage
+          stage={stage}
+          pose={chapter.pose}
+          chips={chips}
+          pins={pins}
+          marks={chapter.marks}
+          routes={chapter.routes}
+          stock={stock}
+          paused={stage.reduced}
+          framed
+          alt={`Ilustrasi jaringan pasokan, bab ${active + 1}: ${chapter.title}`}
+        >
+          <p className={stageStyles.badge}>
+            {active < 2 ? "Jadwal awal" : active === 2 ? "Usulan · sedang diuji" : "Masih draf · belum disetujui"}
+          </p>
+          {chapter.routes.length > 0 && (
+            <p className={styles.legend}>Alur informasi jadwal, bukan barang</p>
+          )}
+        </NetworkStage>
         <div className={styles.detail} key={active}>
           {active === 0 && <DetectDetail day={day} />}
           {active === 1 && <CandidateDetail />}

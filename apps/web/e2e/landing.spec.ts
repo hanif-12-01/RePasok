@@ -10,8 +10,7 @@ const tour = (page: Page) => page.locator("#cara-kerja");
 const lab = (page: Page) => page.locator("#simulasi");
 const agent = (page: Page) => page.locator("#kendali-ai");
 const demo = (page: Page) => page.locator("#coba");
-/** Foto yang sedang tampil pada satu bagian. */
-const shown = (page: Page, id: string) => page.locator(`${id} img[data-on=true]`);
+const scene = (page: Page, id: string) => page.locator(`${id} div[data-turn]`);
 
 async function open(page: Page) {
   const errors: string[] = [];
@@ -21,6 +20,12 @@ async function open(page: Page) {
   });
   await page.goto("/");
   return errors;
+}
+
+/** Posisi kendaraan sesudah model demo selesai dimuat. */
+async function van(page: Page) {
+  await expect(scene(page, "#coba")).toHaveAttribute("data-van", /\d/, { timeout: 20_000 });
+  return scene(page, "#coba").getAttribute("data-van");
 }
 
 const press = (page: Page, name: string) => demo(page).getByRole("button", { name, exact: true }).click();
@@ -47,10 +52,25 @@ test("Tantangan: satu hari menggerakkan kedua toko", async ({ page }) => {
   await expect(days("A").locator("[aria-pressed=true]")).toHaveAccessibleName(/^H2/);
   await problem(page).getByRole("button", { name: "Putar 7 hari" }).click();
   await expect(problem(page).getByRole("status")).toContainText("Akhir H7", { timeout: 9_000 });
+  // rak 3D mengikuti hari yang dipilih
+  await problem(page).getByRole("button", { name: /^H3/ }).first().click();
+  await problem(page).locator("[data-stage-3d]").scrollIntoViewIfNeeded();
+  await expect(scene(page, "#masalah")).toHaveAttribute("data-cartons", /^A:0 /, { timeout: 20_000 });
+});
+
+test("foto hanya tiga, semuanya di Tantangan dan termuat", async ({ page }) => {
+  await open(page);
+  const photos = page.locator('img[src*="/landing/foto/"], img[srcset*="/landing/foto/"]');
+  await expect(photos).toHaveCount(3);
+  for (const photo of await photos.all()) {
+    await photo.scrollIntoViewIfNeeded();
+    await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  }
+  await expect(problem(page).locator('img[src*="/landing/foto/"]')).toHaveCount(3);
 });
 
 test.describe("V04 tur empat bab", () => {
-  test("tombol dan guliran memindahkan bab dan fotonya; Lewati tur ke simulasi", async ({ page }) => {
+  test("tombol dan guliran memindahkan bab; satu kanvas; Lewati tur ke simulasi", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page);
     for (const [i, title] of ["Deteksi", "Cari alternatif", "Uji rencana", "Ajukan"].entries()) {
@@ -58,12 +78,9 @@ test.describe("V04 tur empat bab", () => {
       await expect(tour(page).locator("[data-active='true'] h3")).toHaveText(title);
       await expect(tour(page).getByRole("button", { name: `Bab ${i + 1}: ${title}` })).toHaveAttribute("aria-current", "step");
       await expect(tour(page).getByRole("button", { name: "Lewati tur" }).or(tour(page).getByRole("link", { name: "Lewati tur" }))).toBeInViewport();
-      await expect(shown(page, "#cara-kerja")).toHaveCount(1);
-      // bab yang dipilih, fotonya, dan tombolnya utuh di layar
-      await expect(shown(page, "#cara-kerja")).toBeInViewport({ ratio: 1 });
+      expect(await page.locator("canvas").count()).toBeLessThanOrEqual(1);
     }
-    await expect(shown(page, "#cara-kerja")).toHaveAttribute("src", /tanda-tangan/);
-    await expect(tour(page).getByText("Menunggu", { exact: true })).toHaveCount(3);
+    await expect(tour(page).getByText("Masih draf · belum disetujui")).toBeVisible();
     // guliran biasa ke atas mengembalikan bab sebelumnya
     await expect
       .poll(async () => {
@@ -151,7 +168,7 @@ test.describe("V07-V11 persetujuan", () => {
     await expect(status(page)).toHaveText("Menunggu toko");
     await expect(demo(page).getByRole("button", { name: "Distributor: sahkan pertukaran" })).toBeDisabled();
     await expect(calendar(page, "Jadwal resmi di simulasi")).toContainText("H6");
-    await expect(demo(page).getByText("Kendaraan belum berangkat", { exact: false })).toBeVisible();
+    await expect(demo(page).getByText("Kendaraan belum berangkat")).toBeVisible();
   });
 
   test("V08-V10 kebutuhan B naik, A-C diuji ulang, dua persetujuan baru, lalu disahkan", async ({ page }) => {
@@ -173,8 +190,8 @@ test.describe("V07-V11 persetujuan", () => {
     await press(page, "Toko A: setuju");
     await expect(demo(page).getByRole("button", { name: "Distributor: sahkan pertukaran" })).toBeDisabled();
     await press(page, "Toko C: setuju");
-    await expect(demo(page).getByText("Kendaraan belum berangkat", { exact: false })).toBeVisible();
-    await expect(shown(page, "#coba")).toHaveAttribute("src", /kendaraan-dimuat/);
+    await expect(demo(page).getByText("Kendaraan belum berangkat")).toBeVisible();
+    const parked = await van(page);
 
     await press(page, "Distributor: sahkan pertukaran");
     await expect(status(page)).toHaveText("Disahkan");
@@ -182,8 +199,8 @@ test.describe("V07-V11 persetujuan", () => {
       "tetap 20 unit",
     );
     await expect(demo(page).getByText("Toko B tetap pada jadwal awal", { exact: false })).toBeVisible();
-    await expect(demo(page).getByText("giliran H2 kini milik Toko A", { exact: false })).toBeVisible();
-    await expect(shown(page, "#coba")).toHaveAttribute("src", /kendaraan-jalan/);
+    await expect(demo(page).getByText("giliran H2 sampai di Toko A", { exact: false })).toBeVisible({ timeout: 10_000 });
+    expect(await scene(page, "#coba").getAttribute("data-van")).not.toBe(parked);
     const days = await calendar(page, "Jadwal resmi di simulasi").locator("b, strong, [data-day]").allTextContents();
     expect(days.join(" ")).toMatch(/H2.*H2.*H6/);
     expect(errors).toEqual([]);
@@ -193,11 +210,13 @@ test.describe("V07-V11 persetujuan", () => {
     await open(page);
     await press(page, "Distributor: cari jadwal aman");
     await press(page, "Distributor: terbitkan usulan");
+    const parked = await van(page);
     await press(page, "Toko B: tolak");
     await expect(status(page)).toHaveText("Ditolak");
     await expect(demo(page).getByText("Toko B menolak", { exact: false })).toBeVisible();
     await expect(demo(page).getByRole("button", { name: /sahkan|setuju/ })).toHaveCount(0);
-    await expect(shown(page, "#coba")).toHaveAttribute("src", /kendaraan-dimuat/);
+    await page.waitForTimeout(600);
+    expect(await scene(page, "#coba").getAttribute("data-van")).toBe(parked);
     await press(page, "Ulangi dari awal");
     await expect(status(page)).toHaveText("Belum ada usulan");
     await expect(demo(page).getByRole("button", { name: "Distributor: cari jadwal aman" })).toBeVisible();
@@ -219,7 +238,7 @@ test.describe("V13 papan ketik, gerak dikurangi, dan layar kecil", () => {
       if (next) await expect(demo(page).getByRole("button", { name: next })).toBeFocused();
     }
     await expect(status(page)).toHaveText("Disahkan");
-    await expect(demo(page).getByText("giliran H2 kini milik Toko A", { exact: false })).toBeVisible();
+    await expect(demo(page).getByText("giliran H2 sampai di Toko A", { exact: false })).toBeVisible({ timeout: 5_000 });
   });
 
   test("gerak dikurangi: tur tidak dikunci ke guliran dan semua isinya terjangkau", async ({ page }) => {
@@ -239,10 +258,14 @@ test.describe("V13 papan ketik, gerak dikurangi, dan layar kecil", () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
       const small = await page.evaluate(() =>
         [...document.querySelectorAll<HTMLElement>("main button, header a, footer a, main a, summary")]
-          .filter((el) => el.checkVisibility() && !el.closest("nextjs-portal"))
+          // tautan di dalam kalimat dikecualikan, sama seperti WCAG 2.5.8 (inline)
+          .filter((el) => el.checkVisibility() && !el.closest("nextjs-portal") && !el.matches("footer p a"))
           .map((el) => {
+            // label toko memperluas area sentuhnya dengan ::after
             const { width, height } = el.getBoundingClientRect();
-            return { name: el.textContent, box: { width, height } };
+            const extra = getComputedStyle(el, "::after");
+            const grow = (side: "top" | "left") => (extra.content === "none" ? 0 : Math.max(0, -2 * parseFloat(extra[side]) || 0));
+            return { name: el.textContent, box: { width: width + grow("left"), height: height + grow("top") } };
           })
           .filter(({ box }) => box.width > 1 && (box.height < 43.5 || box.width < 32))
           .map(({ name, box }) => `${name} ${Math.round(box.width)}x${Math.round(box.height)}`),
@@ -253,7 +276,7 @@ test.describe("V13 papan ketik, gerak dikurangi, dan layar kecil", () => {
   test.describe("ponsel", () => {
     test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-    test("menu, bab tur, tab grafik, dan persetujuan jalan", async ({ page }) => {
+    test("menu, bab tur, tab grafik, dan persetujuan jalan tanpa 3D", async ({ page }) => {
       await open(page);
       await page.getByText("Menu", { exact: true }).tap();
       await page.getByRole("navigation", { name: "Navigasi ponsel" }).getByRole("link", { name: "Cara kerja" }).tap();
@@ -267,7 +290,8 @@ test.describe("V13 papan ketik, gerak dikurangi, dan layar kecil", () => {
       await approvedByA(page);
       await press(page, "Toko B: setuju");
       await press(page, "Distributor: sahkan pertukaran");
-      await expect(demo(page).getByText("giliran H2 kini milik Toko A", { exact: false })).toBeVisible();
+      await expect(demo(page).getByText("giliran H2 sampai di Toko A", { exact: false })).toBeVisible({ timeout: 10_000 });
+      await expect(page.locator("canvas")).toHaveCount(0);
     });
   });
 });
@@ -296,13 +320,20 @@ test("V15 semua tautan punya tujuan; tidak ada panggilan API, model, atau pihak 
   for (const id of ["#masalah", "#cara-kerja", "#simulasi", "#kendali-ai", "#coba"]) {
     await page.locator(id).scrollIntoViewIfNeeded();
     await page.waitForTimeout(400);
+    expect(await page.locator("canvas").count()).toBeLessThanOrEqual(1);
   }
   const dead = await page.evaluate(() =>
-    [...document.querySelectorAll("a")]
+    [...document.querySelectorAll("a:not(footer p a)")]
       .map((a) => a.getAttribute("href") ?? "")
       .filter((href) => (href.startsWith("#") ? !document.getElementById(href.slice(1)) : href !== "https://github.com/hanif-12-01/RePasok")),
   );
   expect(dead).toEqual([]);
+  // tujuh pembuat model 3D dan lisensinya wajib disebut (CC BY 4.0)
+  const credits = await page.locator("footer p a").evaluateAll((all) => all.map((a) => (a as HTMLAnchorElement).href));
+  expect(credits.filter((href) => href.startsWith("https://sketchfab.com/3d-models/"))).toHaveLength(7);
+  expect(credits.filter((href) => !href.startsWith("https://sketchfab.com/"))).toEqual([
+    "https://creativecommons.org/licenses/by/4.0/",
+  ]);
   expect(foreign).toEqual([]);
   expect(errors).toEqual([]);
 });

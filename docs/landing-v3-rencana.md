@@ -226,3 +226,20 @@ tampilan ringan, angka performa, serta tangkapan layar dan `walkthrough.mp4` di 
 Hasil Playwright pada build produksi (Edge): 32 lulus, 1 dilewati (`smoke.spec.ts`, alur aplikasi tiga pihak belum ada).
 Waktu tampil gambar utama (LCP) di laptop pengembang, satu kali ukur: 424 ms pada 1440 px dan 224 ms pada lebar 390 px.
 Belum diuji: ponsel fisik, Safari, Firefox, dan pembaca layar.
+
+## 13. Koreksi: 3D kembali, dengan aset realistis
+
+Berlaku sejak 24 Desember 2026 dan mengalahkan bagian 12. Tim meminta adegan 3D dikembalikan, dibuat realistis, dan foto
+dipakai di beberapa tempat saja.
+
+| Permintaan tim | Yang diubah |
+| --- | --- |
+| Kembalikan 3D | Hero, Tantangan, tur, dan demo persetujuan kembali memakai adegan 3D; foto tinggal tiga, di Tantangan |
+| Aset realistis | Model kartun diganti truk, kardus, pohon, dan benda toko dari internet serta tekstur hasil foto ([sumber dan lisensi](landing-aset.md)) |
+| Bar kontrol dan label "Belum disetujui" di hero tetap dihapus | Hero 3D bisa diseret dan titiknya bisa dipilih, tanpa tombol tambahan |
+
+Hasil Playwright pada build produksi (Edge): 37 lulus, 1 dilewati (`smoke.spec.ts`, alur aplikasi
+tiga pihak belum ada).
+Pengukuran di laptop pengembang, satu kali: LCP 688 ms (1440 px) dan 204 ms (390 px); unduhan awal 5,2 MB di desktop
+karena model 3D langsung dimuat, dan 0,4 MB di ponsel karena mulai dari gambar diam. Waktu per bingkai saat model
+diseret: median 17 ms. Belum diuji: ponsel fisik, Safari, Firefox, pembaca layar, dan jaringan lambat dengan aset baru.

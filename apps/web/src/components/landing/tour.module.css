@@ -24,7 +24,7 @@
   opacity: 1;
 }
 
-/* bab terakhir setinggi panggung supaya fotonya tetap utuh saat bab ini dibaca */
+/* bab terakhir setinggi panggung supaya panggungnya tetap utuh saat bab ini dibaca */
 .chapters li:last-child {
   min-height: min(740px, calc(100svh - 113px));
   padding-bottom: 0;
@@ -63,23 +63,26 @@
   height: min(740px, calc(100svh - 113px));
 }
 
-.photos {
-  position: relative;
-  overflow: hidden;
-  border-radius: 20px;
-}
-
-.photos img {
+.legend {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: opacity 0.35s ease;
+  bottom: 14px;
+  left: 16px;
+  z-index: 3;
+  margin: 0;
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: rgba(16, 41, 35, 0.82);
+  color: #f6f7ef;
+  font-size: 12.5px;
 }
 
-.photos img[data-on="false"] {
-  opacity: 0;
+.legend::before {
+  content: "";
+  display: inline-block;
+  width: 22px;
+  margin-right: 7px;
+  border-top: 3px dashed #b8ed90;
+  vertical-align: middle;
 }
 
 .detail {
@@ -352,6 +355,17 @@
 
   .controls {
     order: 1;
+  }
+
+  .legend {
+    bottom: 10px;
+    left: 10px;
+    max-width: calc(100% - 128px);
+    font-size: 12px;
+  }
+
+  .legend::before {
+    width: 14px;
   }
 }
 

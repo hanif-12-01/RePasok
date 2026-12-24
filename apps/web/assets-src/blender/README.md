@@ -1,7 +1,8 @@
 # Landing page 3D stills
 
-> Tidak dipakai lagi oleh halaman: sejak 24 Desember 2026 landing memakai foto (lihat `docs/landing-foto.md`).
-> Skripnya disimpan sebagai catatan perancangan; komponen 3D-nya ada di riwayat Git pada commit `3269523`.
+> Halaman kini memakai `realistic.py` dan `textures.py`; cara menjalankan dan sumber asetnya ada di
+> `docs/landing-aset.md`. `realistic.py` masih mengimpor posisi kardus dari `network.py` dan `hero.py`, jadi keduanya
+> jangan dihapus. Keterangan di bawah menggambarkan versi sebelumnya.
 
 Original miniature world (distributor warehouse, shops A, B, C, two vans), modelled entirely in
 `render.py`. No external assets, textures, HDRIs or add-ons.

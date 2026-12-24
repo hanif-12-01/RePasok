@@ -30,7 +30,12 @@
   cursor: pointer;
 }
 
+.scene > div {
+  height: clamp(400px, 40vw, 580px);
+}
+
 .shops {
+  margin-top: clamp(18px, 2vw, 28px);
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: clamp(18px, 2vw, 28px);
@@ -48,7 +53,7 @@
 
 .photo img {
   width: 100%;
-  height: clamp(250px, 27vw, 390px);
+  height: clamp(150px, 13vw, 190px);
   object-fit: cover;
 }
 
@@ -203,7 +208,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px 56px;
+  gap: 20px clamp(24px, 3vw, 44px);
+  overflow: hidden;
   margin-top: clamp(24px, 2.6vw, 36px);
   padding: clamp(22px, 2.4vw, 34px);
   border-radius: 20px;
@@ -211,7 +217,18 @@
   color: rgba(246, 247, 239, 0.84);
 }
 
+.link img {
+  flex: none;
+  align-self: stretch;
+  width: clamp(220px, 21vw, 300px);
+  height: auto;
+  min-height: 150px;
+  margin: calc(-1 * clamp(22px, 2.4vw, 34px)) 0 calc(-1 * clamp(22px, 2.4vw, 34px)) calc(-1 * clamp(22px, 2.4vw, 34px));
+  object-fit: cover;
+}
+
 .link p {
+  flex: 1;
   max-width: 78ch;
   margin: 0;
 }
@@ -246,12 +263,24 @@
   }
 
   .photo img {
-    height: min(62vw, 420px);
+    height: min(44vw, 300px);
+  }
+
+  .scene > div {
+    height: min(86vw, 520px);
   }
 
   .link {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .link img {
+    width: calc(100% + 2 * clamp(22px, 2.4vw, 34px));
+    max-width: none;
+    height: 170px;
+    margin-right: calc(-1 * clamp(22px, 2.4vw, 34px));
+    margin-bottom: 0;
   }
 }
 

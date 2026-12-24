@@ -165,11 +165,8 @@
 }
 
 .wide img {
-  width: 100%;
-  height: clamp(260px, 44vw, 620px);
-  border-radius: 20px;
-  object-fit: cover;
-  object-position: 50% 8%;
+  width: min(1180px, 100%);
+  margin: 0 auto;
 }
 
 .wide figcaption {
@@ -229,6 +226,11 @@
 .footer p {
   max-width: 46ch;
   margin: 6px 0 0;
+}
+
+.footer p a {
+  color: inherit;
+  text-underline-offset: 3px;
 }
 
 .footer nav {
