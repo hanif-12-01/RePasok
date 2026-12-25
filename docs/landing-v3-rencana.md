@@ -243,3 +243,27 @@ tiga pihak belum ada).
 Pengukuran di laptop pengembang, satu kali: LCP 688 ms (1440 px) dan 204 ms (390 px); unduhan awal 5,2 MB di desktop
 karena model 3D langsung dimuat, dan 0,4 MB di ponsel karena mulai dari gambar diam. Waktu per bingkai saat model
 diseret: median 17 ms. Belum diuji: ponsel fisik, Safari, Firefox, pembaca layar, dan jaringan lambat dengan aset baru.
+
+## 14. Penyusunan ulang: satu cerita, satu ajakan
+
+Berlaku sejak 26 Desember 2026 dan mengalahkan bagian sebelumnya bila berbeda. Warna landing kini sama dengan aplikasi.
+
+| Bagian | Yang diubah |
+| --- | --- |
+| Hero | Satu judul, satu paragraf, tombol `Coba demo` (ke `#coba`), dan tautan `Masuk ke aplikasi`. Pilihan jadwal muncul setelah `Jelajahi gambar ini` ditekan |
+| Cara kerja | Empat langkah digerakkan tombol; gulir tidak lagi ditahan |
+| Simulasi | Kalender dan hasil langsung terlihat; stok harian ada di `Lihat stok hari demi hari` |
+| Coba demo | Persetujuan lebih dulu, lalu `Jejak tindakan agen` berlabel "Simulasi lokal, bukan panggilan model". Bagian Kendali AI yang terpisah dihapus |
+| Logo | Logo tim di bar atas dan kaki halaman; versi terang untuk latar gelap (`apps/web/public/logo/`) |
+
+Model 3D, tiga foto, atribusi, dan angka contoh A-B-C tidak berubah.
+
+### Urutan demo untuk juri
+
+1. `Coba demo` di hero.
+2. `Distributor: cari jadwal aman`, `Distributor: terbitkan usulan`, `Toko A: setuju`, lalu `Kebutuhan Toko B naik`: usulan A-B gugur.
+3. `Lihat hasil analisis ulang`, terbitkan usulan A-C, `Toko A: setuju`, `Toko C: setuju`, lalu `Distributor: sahkan pertukaran`. Baru di langkah ini kalender resmi berubah.
+
+Hasil Playwright pada build produksi (Edge, 26 Desember 2026): 40 lulus. LCP dan ukuran unduhan belum diukur ulang.
+Belum diuji: ponsel fisik, Safari, Firefox, dan pembaca layar. Contoh tampilan:
+[desktop](aplikasi/landing-desktop.webp), [ukuran ponsel](aplikasi/landing-ponsel.webp).

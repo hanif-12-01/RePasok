@@ -94,7 +94,7 @@ kedaluwarsa, atau data sumbernya berubah.
 ## Status
 
 - **Sudah ada di API:** autentikasi, stok, slot, pesanan, analisis agen, penerbitan usulan, keputusan toko, pengesahan, dan riwayat.
-- **Landing page publik:** ada di `/`, berisi adegan 3D ([sumber aset](docs/landing-aset.md)), tiga foto ilustrasi ([sumber](docs/landing-foto.md)), pembanding jadwal, dan demo persetujuan berdata sintetis yang berjalan di peramban ([hasil uji dan batasan](docs/landing-v3-rencana.md)).
+- **Landing page publik:** ada di `/`, berisi adegan 3D ([sumber aset](docs/landing-aset.md)), tiga foto ilustrasi ([sumber](docs/landing-foto.md)), pembanding jadwal, dan demo persetujuan berdata sintetis yang berjalan di peramban (tombol **Coba demo**) ([hasil uji dan batasan](docs/landing-v3-rencana.md)).
 - **Aplikasi web:** halaman masuk (`/login`), daftar usulan, dan enam layar operasional untuk toko dan distributor. Alur tiga akun diuji di peramban dengan model tiruan.
 - **Pemasangan:** berjalan di Vercel + Supabase ([panduan](docs/deploy-vercel.md)); akses akun demo untuk juri belum diputuskan. Citra server ([panduan](docs/deploy.md)) belum dicoba di layanan hosting.
 - **Gemini sungguhan:** satu alur sampai disahkan berhasil dengan `gemini-3.5-flash-lite` (25 Desember 2026). Uji berulang belum. Angka dan peringkat dihitung server, bukan model ([rincian](docs/agent-and-simulation.md)).

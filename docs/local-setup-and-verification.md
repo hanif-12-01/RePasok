@@ -20,24 +20,28 @@ Perintah dijalankan dari akar repositori kecuali disebut lain.
 >
 > Untuk bekerja tanpa pekerja sama sekali: `docker compose up -d api web`. Hindari `docker compose config` tanpa `--quiet`, karena keluarannya mencetak nilai kunci.
 
-## Status Verifikasi (25 Desember 2026)
+## Status Verifikasi (26 Desember 2026)
 
-Setelah instruksi distributor dan enam toko ditambahkan, yang dijalankan ulang hanya `pytest`, `tsc`, dan uji layar mode `UJI_ON_DEMAND=1`. Baris lain adalah hasil sebelumnya.
+Setelah tampilan disusun ulang dan logo dipasang, yang dijalankan ulang hanya `pytest`, `tsc`, build web, uji layar mode `UJI_ON_DEMAND=1`, dan tes landing. Baris lain adalah hasil sebelumnya.
 
 | Pemeriksaan | Hasil |
 | --- | --- |
-| `pytest` dengan PostgreSQL 17 (`TEST_DATABASE_URL`) | **245 lulus, 0 dilewati** (119 unit, 126 integrasi) |
+| `pytest` dengan PostgreSQL 17 (`TEST_DATABASE_URL`) | **246 lulus, 0 dilewati** (119 unit, 127 integrasi) |
 | `docker compose build` untuk `api`, `worker`, dan `web` (tahap `dev`) | Berhasil |
 | `scripts/uji-operasional.sh`: alur tiga akun di Edge, API dan PostgreSQL nyata, `api` memakai role `repasok_api`, model tiruan | 8 lulus |
 | `UJI_IMAGE=1 scripts/uji-operasional.sh`: alur yang sama di atas citra server, lewat `app.release`; proses bukan root, tanpa alat uji, reset demo berjalan | 8 lulus |
 | Stack Compose lama: `/api/v1/ready` sebelum dan sesudah `alembic upgrade head` (0002 → 0004) | 503 `not_ready`, lalu 200 `degraded` (pekerja tidak dijalankan); `/login` web menjawab 200 |
-| `UJI_ON_DEMAND=1 scripts/uji-operasional.sh`: alur yang sama tanpa proses pekerja, `api` menjalankan agen (model tiruan) saat diminta | 9 lulus (termasuk instruksi distributor) |
+| `UJI_ON_DEMAND=1 scripts/uji-operasional.sh`: alur yang sama tanpa proses pekerja, `api` menjalankan agen (model tiruan) saat diminta | 11 lulus (termasuk instruksi distributor, papan ketik, dan lebar 320, 768, 1440 piksel) |
 | Tiruan Supabase sekali pakai: `app.release` dua kali, `seed_demo`, dan `reset_demo` dengan pemilik bukan superuser; hak `anon`/`authenticated`/`service_role` atas tabel 0; login dan satu analisis lewat PgBouncer 1.26.1 mode transaksi | Berhasil |
-| Tes landing (Playwright, Edge, build produksi) | 37 lulus |
+| Tes landing (Playwright, Edge, build produksi) | 40 lulus |
 | Uji HTTP singkat ke `api` di Docker (login, daftar data, antre analisis, CSRF, peran) | Sesuai harapan (24 Desember) |
 | `worker` tanpa `GEMINI_API_KEY` | Keluar dengan pesan "worker tidak dijalankan" (24 Desember) |
 
 **Di layanan hosting (25 Desember 2026):** web dan API di Vercel dengan database Supabase; satu alur lengkap dengan `gemini-3.5-flash-lite` sampai disahkan, lalu data demo di-reset.
+
+Jalankan uji layar dan tes landing bergantian. Saat tiga rangkaian tes berjalan bersamaan di laptop pengembang, satu tes login melewati batas 90 detik; dijalankan sendiri, tes itu lulus dalam 28 detik.
+
+Tangkapan layar: [antrean](aplikasi/antrean-desktop.webp), [analisis](aplikasi/analisis-desktop.webp), [keputusan toko di ukuran ponsel](aplikasi/keputusan-toko-ponsel.webp), [pengesahan](aplikasi/pengesahan-desktop.webp), [landing desktop](aplikasi/landing-desktop.webp), dan [landing ukuran ponsel](aplikasi/landing-ponsel.webp).
 
 **Belum diverifikasi:** layar operasional di ponsel fisik, Safari, dan Firefox; `worker` sebagai layanan jangka panjang; skrip init pada volume database lama; evaluasi Gemini berulang (lima instruksi baru diuji sekali masing-masing). Typecheck dan build web lolos. Tes landing dijelaskan di [landing-v3-rencana.md](landing-v3-rencana.md).
 
