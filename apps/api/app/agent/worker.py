@@ -61,7 +61,8 @@ def run_job(
                     # Hanya jenis galat dan kode HTTP; pesan mentah tidak disimpan.
                     code = getattr(exc, "code", None)
                     logger.warning("Panggilan model gagal: %s %s", type(exc).__name__, code)
-                    timed_out = executor.remaining_seconds() <= 0
+                    # 504 = Google memutus karena sisa waktu yang dikirim SDK sudah habis.
+                    timed_out = code == 504 or executor.remaining_seconds() <= 0
                     executor.finalize(
                         c.JOB_STATUS_INCOMPLETE if timed_out else c.JOB_STATUS_FAILED,
                         "TIME_LIMIT" if timed_out else "MODEL_UNAVAILABLE",

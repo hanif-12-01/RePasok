@@ -72,6 +72,7 @@ class GeminiAdapterMockTest(unittest.TestCase):
         config = client.requests[0]["config"]
         self.assertTrue(config.automatic_function_calling.disable)
         self.assertEqual(config.http_options.timeout, 42000)
+        self.assertEqual(config.thinking_config.thinking_level, types.ThinkingLevel.LOW)
         self.assertEqual(
             {d.name for d in config.tools[0].function_declarations}, set(ALLOWED_TOOL_NAMES)
         )

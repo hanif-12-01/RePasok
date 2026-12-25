@@ -1,13 +1,14 @@
 """Adaptor Google Gen AI SDK dengan eksekusi fungsi manual.
 
 Aturan Draf Teknis 0.1 hlm. 4, 10, dan 11:
-- Hanya dijalankan dari proses `worker` (memakai `GEMINI_API_KEY` dan `GEMINI_MODEL`).
+- Dijalankan dari proses `worker`, atau dari `api` bila `AGENT_ON_DEMAND=true`
+  (memakai `GEMINI_API_KEY` dan `GEMINI_MODEL`).
 - Automatic function calling dimatikan; server yang menjalankan setiap alat.
 - Riwayat percakapan (termasuk `thought_signature`) hanya ada di memori dan tidak disimpan.
 - Klien yang disuntikkan (tes) selalu berlabel `MOCK`, bukan eksekusi model langsung.
 
-Belum dievaluasi terhadap Gemini nyata. Satu panggilan tak sengaja (24 Des 2026)
-sempat menjalankan tiga alat lalu berakhir HTTP 504; itu bukan evaluasi.
+Uji nyata belum berhasil. Percobaan 25 Des 2026 berakhir HTTP 504: dengan tingkat
+berpikir bawaan (`medium`), tiap giliran terlalu lambat untuk anggaran 60 detik.
 """
 
 from __future__ import annotations
@@ -25,6 +26,8 @@ from app.config import get_settings
 
 # Asumsi: API menolak tenggat yang terlalu pendek; executor tetap menegakkan 60 detik.
 MIN_REQUEST_TIMEOUT_SECONDS = 10.0
+# Tiap giliran hanya memilih satu alat dari daftar yang diizinkan; aturan ditegakkan server.
+THINKING_LEVEL = types.ThinkingLevel.LOW
 
 
 class GeminiConversation:
@@ -57,6 +60,7 @@ class GeminiConversation:
                 )
             ),
             automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
+            thinking_config=types.ThinkingConfig(thinking_level=THINKING_LEVEL),
             http_options=types.HttpOptions(timeout=timeout_ms),
         )
 

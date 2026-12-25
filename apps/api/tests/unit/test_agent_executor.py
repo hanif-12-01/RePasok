@@ -601,6 +601,21 @@ class LimitAndRecoveryTest(unittest.TestCase):
         self.assertEqual((outcome.status, outcome.result_code), ("INCOMPLETE", "TIME_LIMIT"))
         self.assertEqual(len(tool_events(store)), 2)
 
+    def test_model_deadline_error_is_reported_as_time_limit(self) -> None:
+        class DeadlineExceeded(Exception):
+            code = 504
+
+        store = demo_store()
+        job_for(store)
+
+        def cut_off(turn: int) -> None:
+            if turn > 1:
+                raise DeadlineExceeded()
+
+        outcome = run(store, ScriptedMockModel(READ, FIND, on_turn=cut_off))
+        self.assertEqual((outcome.status, outcome.result_code), ("INCOMPLETE", "TIME_LIMIT"))
+        self.assertEqual(len(tool_events(store)), 2)
+
     def test_third_eligible_candidate_without_pass_is_incomplete(self) -> None:
         store = demo_store(b_demand=5)
         set_stock(store, "toko-rahasia-c", 30, 40, 5)
