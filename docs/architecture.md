@@ -21,7 +21,7 @@ flowchart LR
 1. **Hanya API pengesahan (`POST /api/v1/proposals/{id}/commit`) yang boleh mengganti alokasi (`orders.slot_id`).**
 2. **Pekerja (`worker`)** hanya boleh menyimpan hasil analisis, log peristiwa alat, dan draf usulan (`DRAFT`). Pekerja tidak memiliki izin DB untuk mengubah jadwal pesanan/slot.
 3. **Model (Gemini)** tidak menerima akses langsung ke tabel database, kredensial, pesan mentah antar pengguna di luar kode/field tersaring, atau alat untuk menyetujui, menukar alokasi, membayar, maupun mengirim pesan keluar.
-4. **Hanya proses `worker`** yang menerima `GEMINI_API_KEY` dan `GEMINI_MODEL`. Layanan `api` dan `web` tidak memegangnya.
+4. **Hanya proses `worker`** yang menerima `GEMINI_API_KEY` dan `GEMINI_MODEL`. Layanan `api` dan `web` tidak memegangnya. Pengecualian: di server tanpa proses terus-menerus (`AGENT_ON_DEMAND=true`, [Vercel + Supabase](deploy-vercel.md)) `api` menjalankan agen saat diminta sehingga memegang kunci; agen tetap memakai koneksi database `repasok_worker`.
 5. **`api` di server memakai role `repasok_api`** (migrasi `0004_api_role`): hanya baca dan ubah data yang dibutuhkan, tanpa DDL, `TRUNCATE`, atau pembuatan akun. Tes integrasi menjalankan permintaan API dengan role ini. Compose lokal masih memakai pemilik database.
 6. **Satu antrean tugas berbasis PostgreSQL (`agent_jobs`).** Belum memakai LangGraph atau OR-Tools pada versi awal karena enumerasi pasangan untuk 2–3 toko masih memadai.
 

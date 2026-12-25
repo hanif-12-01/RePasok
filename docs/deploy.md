@@ -1,6 +1,6 @@
 # Memasang RePasok di Server
 
-Panduan ini tidak terikat pada satu penyedia. **Belum ada yang di-deploy** dan panduan ini belum dicoba di layanan hosting mana pun; citranya diuji di komputer pengembang dengan `UJI_IMAGE=1 bash scripts/uji-operasional.sh`.
+Untuk pemasangan gratis tanpa proses pekerja, lihat [Vercel + Supabase](deploy-vercel.md). Panduan ini tidak terikat pada satu penyedia. **Belum ada yang di-deploy** dan panduan ini belum dicoba di layanan hosting mana pun; citranya diuji di komputer pengembang dengan `UJI_IMAGE=1 bash scripts/uji-operasional.sh`.
 
 ## Bagian yang dijalankan
 
@@ -54,8 +54,8 @@ Batas perubahan jadwal demo adalah pukul 23.59 pada hari data dibuat. **Jalankan
 | `status` | HTTP | Arti |
 | --- | --- | --- |
 | `ok` | 200 | Semua siap |
-| `degraded` | 200 | API siap, tetapi pekerja belum pernah melapor atau tidak melapor lebih dari 2 menit |
-| `not_ready` | 503 | Database tidak terhubung, migrasi tertinggal, atau `api` berjalan sebagai superuser |
+| `degraded` | 200 | API siap, tetapi pekerja belum pernah melapor atau tidak melapor lebih dari 2 menit. Dengan `AGENT_ON_DEMAND=true`: koneksi agen gagal (`worker: unavailable`) atau kunci model belum ada |
+| `not_ready` | 503 | Database tidak terhubung, migrasi tertinggal, atau koneksi layanan berhak penuh (`db_role` `superuser` atau `owner`) |
 
 `model_mode` harus `LIVE` untuk penilaian; `MOCK` berarti model tiruan. `GET /health` hanya menyatakan proses `api` hidup.
 

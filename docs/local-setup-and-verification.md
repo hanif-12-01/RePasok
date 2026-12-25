@@ -24,12 +24,13 @@ Perintah dijalankan dari akar repositori kecuali disebut lain.
 
 | Pemeriksaan | Hasil |
 | --- | --- |
-| `pytest` dengan PostgreSQL 17 (`TEST_DATABASE_URL`) | **219 lulus, 0 dilewati** (102 unit, 117 integrasi) |
+| `pytest` dengan PostgreSQL 17 (`TEST_DATABASE_URL`) | **230 lulus, 0 dilewati** (105 unit, 125 integrasi) |
 | `docker compose build` untuk `api`, `worker`, dan `web` (tahap `dev`) | Berhasil |
 | `scripts/uji-operasional.sh`: alur tiga akun di Edge, API dan PostgreSQL nyata, `api` memakai role `repasok_api`, model tiruan | 8 lulus |
 | `UJI_IMAGE=1 scripts/uji-operasional.sh`: alur yang sama di atas citra server, lewat `app.release`; proses bukan root, tanpa alat uji, reset demo berjalan | 8 lulus |
 | Stack Compose lama: `/api/v1/ready` sebelum dan sesudah `alembic upgrade head` (0002 → 0004) | 503 `not_ready`, lalu 200 `degraded` (pekerja tidak dijalankan); `/login` web menjawab 200 |
-| `pytest` di dalam citra `api` tanpa `TEST_DATABASE_URL` | 102 lulus, 117 dilewati |
+| `UJI_ON_DEMAND=1 scripts/uji-operasional.sh`: alur yang sama tanpa proses pekerja, `api` menjalankan agen (model tiruan) saat diminta | 8 lulus |
+| Tiruan Supabase sekali pakai: `app.release` dua kali, `seed_demo`, dan `reset_demo` dengan pemilik bukan superuser; hak `anon`/`authenticated`/`service_role` atas tabel 0; login dan satu analisis lewat PgBouncer 1.26.1 mode transaksi | Berhasil |
 | Tes landing (Playwright, Edge, build produksi) | 37 lulus |
 | Uji HTTP singkat ke `api` di Docker (login, daftar data, antre analisis, CSRF, peran) | Sesuai harapan (24 Desember) |
 | `worker` tanpa `GEMINI_API_KEY` | Keluar dengan pesan "worker tidak dijalankan" (24 Desember) |
@@ -131,7 +132,7 @@ Tes agen memakai klien model tiruan (`MOCK`), tidak memanggil Gemini.
 bash scripts/uji-operasional.sh
 ```
 
-Skrip membuat PostgreSQL sekali pakai, menjalankan API, web, dan `tests/mock_worker.py`, lalu menguji alur distributor serta toko A, B, dan C dengan Playwright. Semuanya dihentikan saat selesai, dan Gemini tidak dipanggil.
+Skrip membuat PostgreSQL sekali pakai, menjalankan API, web, dan `tests/mock_worker.py`, lalu menguji alur distributor serta toko A, B, dan C dengan Playwright. Semuanya dihentikan saat selesai, dan Gemini tidak dipanggil. `UJI_ON_DEMAND=1` menguji alur yang sama tanpa proses pekerja (mode [Vercel + Supabase](deploy-vercel.md)); `UJI_IMAGE=1` memakai citra server.
 
 - Prasyarat: Docker, `apps/api/.venv`, `apps/web/node_modules`, dan Chromium Playwright (atau `PLAYWRIGHT_CHANNEL=msedge`).
 - Port 3110, 8010, dan 55440 harus kosong. Di Windows, jalankan dari Git Bash.

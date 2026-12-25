@@ -25,6 +25,7 @@ Endpoint operasional di luar awalan: `GET /health` — liveness proses API (`db_
 | `POST /analyses` | Distributor | `202` | Antrekan tugas analisis | Ada |
 | `GET /analyses/{id}` | Distributor pemilik | `200` | Status, tahap, log alat, alasan, `order_id`, `proposal_id`, `proposal_state`, tugas pengganti | Ada |
 | `POST /analyses/{id}/cancel` | Distributor | `200` | Hentikan analisis | Ada |
+| `POST /agent/run` | Semua (CSRF, tanpa `Idempotency-Key`) | `200` / `503` | Kerjakan analisis yang menunggu di server tanpa pekerja (`AGENT_ON_DEMAND=true`); dijawab `{"mode", "processed"}` setelah selesai. Server berpekerja menjawab `mode: worker` tanpa melakukan apa pun. `503 MODEL_UNAVAILABLE` bila model belum disiapkan | Ada |
 | `GET /proposals` | Sesuai peran | `200` | Daftar usulan yang boleh dilihat pemanggil (maks. 50) | Ada |
 | `GET /proposals/{id}` | Pihak terkait | `200` | Ringkasan usulan | Ada |
 | `POST /proposals/{id}/publish` | Distributor | `200` | Buat `holds`, undang toko | Ada |

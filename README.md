@@ -94,7 +94,7 @@ kedaluwarsa, atau data sumbernya berubah.
 - **Sudah ada di API:** autentikasi, stok, slot, pesanan, analisis agen, penerbitan usulan, keputusan toko, pengesahan, dan riwayat.
 - **Landing page publik:** ada di `/`, berisi adegan 3D ([sumber aset](docs/landing-aset.md)), tiga foto ilustrasi ([sumber](docs/landing-foto.md)), pembanding jadwal, dan demo persetujuan berdata sintetis yang berjalan di peramban ([hasil uji dan batasan](docs/landing-v3-rencana.md)).
 - **Aplikasi web:** halaman masuk (`/login`), daftar usulan, dan enam layar operasional untuk toko dan distributor. Alur tiga akun diuji di peramban dengan model tiruan.
-- **Belum ada:** *deployment*. Citra server dan [panduan pemasangannya](docs/deploy.md) sudah disiapkan, belum dicoba di layanan hosting.
+- **Belum ada:** *deployment*. Citra server dan [panduan pemasangannya](docs/deploy.md), serta konfigurasi gratis [Vercel + Supabase](docs/deploy-vercel.md), sudah disiapkan, belum dicoba di layanan hosting.
 - **Belum diuji:** Gemini sungguhan secara sengaja. Tes agen memakai model tiruan.
 
 ## Arsitektur dan Tech Stack
@@ -175,7 +175,8 @@ Semua contoh ada di [.env.example](.env.example).
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `DATABASE_URL` | Database untuk API |
 | `WORKER_DB_PASSWORD`, `WORKER_DATABASE_URL` | Role pekerja dengan hak terbatas |
 | `SESSION_SECRET`, `ALLOWED_ORIGINS` | Sesi dan CORS |
-| `GEMINI_API_KEY`, `GEMINI_MODEL` | Hanya untuk proses `worker` |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | Hanya untuk proses `worker` (atau `api` bila `AGENT_ON_DEMAND=true`) |
+| `AGENT_ON_DEMAND` | `true` hanya di server tanpa proses pekerja ([Vercel + Supabase](docs/deploy-vercel.md)) |
 | `DEFAULT_TIMEZONE`, `POLICY_VERSION` | Tanggal lokal dan versi aturan |
 | `API_INTERNAL_URL`, `NEXT_PUBLIC_API_PREFIX` | Sambungan web ke API |
 
