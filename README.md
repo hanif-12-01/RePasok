@@ -94,7 +94,7 @@ kedaluwarsa, atau data sumbernya berubah.
 - **Sudah ada di API:** autentikasi, stok, slot, pesanan, analisis agen, penerbitan usulan, keputusan toko, pengesahan, dan riwayat.
 - **Landing page publik:** ada di `/`, berisi adegan 3D ([sumber aset](docs/landing-aset.md)), tiga foto ilustrasi ([sumber](docs/landing-foto.md)), pembanding jadwal, dan demo persetujuan berdata sintetis yang berjalan di peramban ([hasil uji dan batasan](docs/landing-v3-rencana.md)).
 - **Aplikasi web:** halaman masuk (`/login`), daftar usulan, dan enam layar operasional untuk toko dan distributor. Alur tiga akun diuji di peramban dengan model tiruan.
-- **Belum ada:** *deployment*.
+- **Belum ada:** *deployment*. Citra server dan [panduan pemasangannya](docs/deploy.md) sudah disiapkan, belum dicoba di layanan hosting.
 - **Belum diuji:** Gemini sungguhan secara sengaja. Tes agen memakai model tiruan.
 
 ## Arsitektur dan Tech Stack

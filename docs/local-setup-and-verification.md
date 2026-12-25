@@ -24,15 +24,17 @@ Perintah dijalankan dari akar repositori kecuali disebut lain.
 
 | Pemeriksaan | Hasil |
 | --- | --- |
-| `pytest` dengan PostgreSQL 17 (`TEST_DATABASE_URL`) | **197 lulus, 0 dilewati** |
-| `docker compose build` untuk `api`, `worker`, dan `web` | Berhasil (24–25 Desember, sebelum layar operasional ditambahkan) |
-| `scripts/uji-operasional.sh`: alur tiga akun di Edge, API dan PostgreSQL nyata, model tiruan | 8 lulus |
-| `db` → `alembic upgrade head` → seed → `api` | Berhasil; `api` berstatus healthy |
-| Uji HTTP singkat ke `api` di Docker (login, daftar data, antre analisis, CSRF, peran) | Sesuai harapan |
-| `pytest` di dalam citra `api` tanpa `TEST_DATABASE_URL` | 92 lulus, 69 dilewati (24 Desember) |
-| `worker` tanpa `GEMINI_API_KEY` | Keluar dengan pesan "worker tidak dijalankan" |
+| `pytest` dengan PostgreSQL 17 (`TEST_DATABASE_URL`) | **219 lulus, 0 dilewati** (102 unit, 117 integrasi) |
+| `docker compose build` untuk `api`, `worker`, dan `web` (tahap `dev`) | Berhasil |
+| `scripts/uji-operasional.sh`: alur tiga akun di Edge, API dan PostgreSQL nyata, `api` memakai role `repasok_api`, model tiruan | 8 lulus |
+| `UJI_IMAGE=1 scripts/uji-operasional.sh`: alur yang sama di atas citra server, lewat `app.release`; proses bukan root, tanpa alat uji, reset demo berjalan | 8 lulus |
+| Stack Compose lama: `/api/v1/ready` sebelum dan sesudah `alembic upgrade head` (0002 → 0004) | 503 `not_ready`, lalu 200 `degraded` (pekerja tidak dijalankan); `/login` web menjawab 200 |
+| `pytest` di dalam citra `api` tanpa `TEST_DATABASE_URL` | 102 lulus, 117 dilewati |
+| Tes landing (Playwright, Edge, build produksi) | 37 lulus |
+| Uji HTTP singkat ke `api` di Docker (login, daftar data, antre analisis, CSRF, peran) | Sesuai harapan (24 Desember) |
+| `worker` tanpa `GEMINI_API_KEY` | Keluar dengan pesan "worker tidak dijalankan" (24 Desember) |
 
-**Belum diverifikasi:** layar operasional di ponsel fisik, Safari, dan Firefox; `worker` sebagai layanan jangka panjang; HTTPS; skrip init pada volume database lama; evaluasi Gemini langsung yang disengaja. Typecheck dan build web lolos. Tes landing dijelaskan di [landing-v3-rencana.md](landing-v3-rencana.md).
+**Belum diverifikasi:** pemasangan di layanan hosting; layar operasional di ponsel fisik, Safari, dan Firefox; `worker` sebagai layanan jangka panjang; HTTPS; skrip init pada volume database lama; evaluasi Gemini langsung yang disengaja. Typecheck dan build web lolos. Tes landing dijelaskan di [landing-v3-rencana.md](landing-v3-rencana.md).
 
 Versi yang dipakai saat verifikasi: Python 3.12 (venv `apps/api/.venv`), Docker 29.10.2, Docker Compose 5.8.1, citra `postgres:17-alpine`. Dependensi Python dikunci di `apps/api/uv.lock`; dependensi web di `apps/web/package-lock.json`.
 
@@ -84,6 +86,8 @@ Seed membuat akun `distributor`, `toko_a`, `toko_b`, `toko_c` (sandi dari `DEMO_
 Untuk memulai dari nol: `docker compose down -v`. **Perintah ini menghapus seluruh data database lokal.**
 
 ### 4. Volume database lama
+
+**Setelah menarik perubahan kode, jalankan dulu** `docker compose run --rm api alembic upgrade head`. Tanpa migrasi `0003`, `worker` berhenti karena tabel tanda hidupnya belum ada.
 
 Skrip `infra/postgres/init/01-worker-role.sh` hanya berjalan pada volume baru. Pada volume lama, setelah migrasi, beri login secara manual (belum diuji):
 

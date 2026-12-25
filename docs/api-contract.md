@@ -10,6 +10,7 @@ Endpoint operasional di luar awalan: `GET /health` — liveness proses API (`db_
 
 | Metode dan jalur (tanpa `/api/v1`) | Peran | Sukses | Ringkasan | Status |
 | --- | --- | --- | --- | --- |
+| `GET /ready` | Tanpa sesi | `200` / `503` | Kesiapan database, migrasi, hak role, dan pekerja ([arti nilainya](deploy.md#memeriksa-setelah-dipasang)) | Ada |
 | `POST /auth/login` | Tanpa sesi | `200` | Masuk dan buat sesi cookie | Ada |
 | `GET /auth/me` | Semua | `200` | Identitas sesi aktif | Ada |
 | `POST /auth/logout` | Semua | `204` | Akhiri sesi | Ada |
