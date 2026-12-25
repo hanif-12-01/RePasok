@@ -34,6 +34,38 @@ export function setCsrfToken(token: string | null): void {
   csrfToken = token;
 }
 
+// Server tanpa pekerja terus-menerus (mis. Vercel) menjalankan agen di dalam `POST /agent/run`,
+// yang baru dijawab setelah analisis selesai. Server berpekerja langsung menjawab "worker".
+let serverHasWorker = false;
+let agentRequests = 0;
+let lastAgentRequest = 0;
+const AGENT_RETRY_MS = 10000;
+
+/**
+ * Minta server mengerjakan analisis yang menunggu. Hasilnya dipantau lewat status analisis,
+ * jadi jawaban dan kegagalannya diabaikan, termasuk 401 (tidak mengalihkan ke halaman masuk).
+ * `onlyIfIdle` untuk pemanggilan berulang saat memantau.
+ */
+export function wakeAgent({ onlyIfIdle = false } = {}): void {
+  if (serverHasWorker || !csrfToken) return;
+  if (onlyIfIdle && (agentRequests > 0 || Date.now() - lastAgentRequest < AGENT_RETRY_MS)) return;
+  agentRequests += 1;
+  lastAgentRequest = Date.now();
+  fetch(`${APP_CONFIG.apiPrefix}/agent/run`, {
+    method: "POST",
+    headers: { "X-CSRF-Token": csrfToken },
+    credentials: "same-origin",
+    keepalive: true, // tetap terkirim walau halaman ditutup
+  })
+    .then(async (response) => {
+      if (response.ok && (await response.json()).mode === "worker") serverHasWorker = true;
+    })
+    .catch(() => {})
+    .finally(() => {
+      agentRequests -= 1;
+    });
+}
+
 // Kunci pengulangan per aksi yang hasilnya belum pasti. Aksi = metode + jalur + isi.
 const pendingKeys = new Map<string, string>();
 
@@ -149,5 +181,8 @@ export async function apiMutate<T>(
   } catch (error) {
     if (!toApiError(error).outcomeUnknown) pendingKeys.delete(action);
     throw error;
+  } finally {
+    // Perubahan data bisa mengantrekan analisis, juga saat ditolak karena usulan sudah basi.
+    if (!options.anonymous && !path.startsWith("/auth/")) wakeAgent();
   }
 }

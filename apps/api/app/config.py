@@ -3,6 +3,7 @@
 Selaras dengan Draf Teknis 0.1 hlm. 11:
 - `api` memakai `DATABASE_URL` dan `SESSION_SECRET` (tanpa `GEMINI_API_KEY`).
 - `worker` memakai `WORKER_DATABASE_URL`, `GEMINI_API_KEY`, dan `GEMINI_MODEL`.
+- Dengan `AGENT_ON_DEMAND=true` tidak ada proses `worker`: `api` juga membutuhkan variabel `worker`.
 """
 
 from __future__ import annotations
@@ -26,6 +27,8 @@ class Settings:
     allowed_origins: tuple[str, ...]
     gemini_api_key: str | None
     gemini_model: str
+    # `api` menjalankan agen sendiri saat diminta, untuk server tanpa pekerja terus-menerus.
+    agent_on_demand: bool
 
 
 def _parse_bool(raw: str | None, default: bool = False) -> bool:
@@ -55,4 +58,5 @@ def get_settings() -> Settings:
         gemini_api_key=os.getenv("GEMINI_API_KEY") or None,
         # Target kandidat awal; wajib diuji ketersediaan akses sebelum dikunci.
         gemini_model=os.getenv("GEMINI_MODEL", "gemini-3.6-flash"),
+        agent_on_demand=_parse_bool(os.getenv("AGENT_ON_DEMAND"), default=False),
     )

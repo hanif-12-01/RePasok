@@ -4,6 +4,7 @@
 # Argumen diteruskan ke Playwright.
 #   bash scripts/uji-operasional.sh              # api dan web dijalankan dari komputer ini
 #   UJI_IMAGE=1 bash scripts/uji-operasional.sh  # api dan web dari citra server (tahap `prod`)
+#   UJI_ON_DEMAND=1 bash scripts/uji-operasional.sh  # tanpa pekerja: api menjalankan agen saat diminta
 # Prasyarat: Docker, apps/api/.venv, apps/web/node_modules, dan Chromium Playwright
 # (atau PLAYWRIGHT_CHANNEL=msedge). Port 3110, 8010, dan 55440 harus kosong.
 set -euo pipefail
@@ -12,6 +13,8 @@ PY="$PWD/apps/api/.venv/bin/python"
 [ -x "$PY" ] || PY="$PWD/apps/api/.venv/Scripts/python.exe"
 LOG="${LOG_DIR:-$(mktemp -d)}"
 IMAGE="${UJI_IMAGE:-}"
+ON_DEMAND="${UJI_ON_DEMAND:-}"
+[ -z "$IMAGE" ] || [ -z "$ON_DEMAND" ] || { echo "Pilih salah satu: UJI_IMAGE atau UJI_ON_DEMAND."; exit 1; }
 DB=repasok-uji-e2e
 NET=repasok-uji-net
 API=repasok-uji-api
@@ -55,8 +58,11 @@ if [ -z "$IMAGE" ]; then
   database
   WORKER_DATABASE_URL="$DATABASE_URL?options=-c%20role%3Drepasok_worker"
   (cd apps/api && "$PY" -m alembic upgrade head >"$LOG/migrasi.log" 2>&1)
-  (cd apps/api && DATABASE_URL="$DATABASE_URL?options=-c%20role%3Drepasok_api" exec "$PY" -m uvicorn app.main:app --port 8010 >"$LOG/api.log" 2>&1) & PIDS+=($!)
-  pekerja_tiruan
+  # Mode saat diminta: `api` sendiri yang menjalankan agen tiruan, tanpa proses pekerja.
+  APLIKASI=(-m uvicorn app.main:app --port 8010)
+  [ -z "$ON_DEMAND" ] || { export AGENT_ON_DEMAND=true; APLIKASI=(-m tests.mock_api); }
+  (cd apps/api && DATABASE_URL="$DATABASE_URL?options=-c%20role%3Drepasok_api" exec "$PY" "${APLIKASI[@]}" >"$LOG/api.log" 2>&1) & PIDS+=($!)
+  [ -n "$ON_DEMAND" ] || pekerja_tiruan
   wait "$BUILD" || { tail -30 "$LOG/build.log"; exit 1; }
   (cd apps/web && exec node node_modules/next/dist/bin/next start -p 3110 >"$LOG/web.log" 2>&1) & PIDS+=($!)
 else
@@ -94,6 +100,7 @@ tunggu curl -sf http://localhost:3110/login
 siap() { curl -sf http://localhost:3110/api/v1/ready | grep -q '"status":"ok".*"db_role":"limited"'; }
 tunggu siap
 echo "ready: $(curl -s http://localhost:3110/api/v1/ready)"
+[ -z "$ON_DEMAND" ] || curl -s http://localhost:3110/api/v1/ready | grep -q '"worker":"on_demand"' || { echo "GAGAL: api tidak dalam mode saat diminta"; exit 1; }
 
 if [ -n "$IMAGE" ]; then
   gagal() { echo "GAGAL: $1"; exit 1; }

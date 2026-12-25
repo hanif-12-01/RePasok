@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 import { ErrorNotice, SuccessNotice } from "@/components/Notice";
 import { ProtectedPage } from "@/components/ProtectedPage";
 import { StatusBadge } from "@/components/StatusBadge";
-import { apiMutate } from "@/lib/api-client";
+import { apiMutate, wakeAgent } from "@/lib/api-client";
 import { APP_CONFIG } from "@/lib/config";
 import { formatDateTime, formatStore } from "@/lib/format";
 import { useAction, usePolling, useResource } from "@/lib/hooks";
@@ -38,6 +39,11 @@ function Analysis({ jobId }: { jobId: string }) {
   const finished = data !== null && !running && status !== "WAITING_INPUT";
   // WAITING_INPUT ikut dipantau: jawaban toko melahirkan tugas pengganti.
   usePolling(data !== null && !finished, job, APP_CONFIG.analysisPollIntervalMs);
+
+  // Di server tanpa pekerja, analisis yang masih menunggu atau terputus dijalankan dari sini.
+  useEffect(() => {
+    if (running) wakeAgent({ onlyIfIdle: true });
+  }, [running, data]);
 
   const superseded = data?.reason_code === SUPERSEDED_CODE;
   const staleDraft = data?.proposal_state === "STALE";

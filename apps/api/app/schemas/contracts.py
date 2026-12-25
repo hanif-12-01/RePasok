@@ -167,6 +167,11 @@ class OrderListResponse(BaseModel):
 # --- Analisis ---
 
 
+class AgentRunResponse(BaseModel):
+    mode: Literal["on_demand", "worker"]
+    processed: int
+
+
 class AnalysisCreateRequest(BaseModel):
     order_id: Str64
     goal: Str128

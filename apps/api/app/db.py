@@ -47,7 +47,8 @@ def _engine_for(url: str) -> Engine:
         url,
         pool_pre_ping=True,
         hide_parameters=True,
-        connect_args={"connect_timeout": 5},
+        # Pooler mode transaksi (mis. Supabase port 6543) tidak mendukung prepared statement.
+        connect_args={"connect_timeout": 5, "prepare_threshold": None},
     )
 
 

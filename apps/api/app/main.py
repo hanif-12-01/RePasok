@@ -51,7 +51,10 @@ def create_app() -> FastAPI:
     @app.middleware("http")
     async def assign_trace_id(request: Request, call_next):
         request.state.trace_id = new_trace_id()
-        return await call_next(request)
+        response = await call_next(request)
+        # Jawaban berisi data akun; CDN atau proksi di depan `api` tidak boleh menyimpannya.
+        response.headers.setdefault("Cache-Control", "no-store")
+        return response
 
     @app.exception_handler(ApiError)
     async def api_error_handler(request: Request, exc: ApiError):

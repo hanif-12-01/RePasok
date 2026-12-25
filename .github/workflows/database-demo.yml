@@ -1,0 +1,57 @@
+# Database demo di layanan terkelola (mis. Supabase). Lihat docs/deploy-vercel.md.
+# Tanpa secret MIGRATION_DATABASE_URL, alur ini tidak melakukan apa pun.
+name: Database demo
+
+on:
+  schedule:
+    - cron: "17 16 * * *" # 00.17 WITA: batas jadwal demo habis pukul 23.59 pada hari data dibuat
+  workflow_dispatch:
+    inputs:
+      tugas:
+        description: "siapkan = pasang skema dan data pertama; reset = kembalikan data demo ke awal"
+        type: choice
+        options: [reset, siapkan]
+        default: reset
+
+permissions:
+  contents: read
+
+concurrency: database-demo
+
+jobs:
+  jalankan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      MIGRATION_DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
+      DEMO_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
+      APP_ENV: demo
+      ALLOW_DEMO_SEED: "true"
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - name: Lewati bila belum disetel
+        if: env.MIGRATION_DATABASE_URL == ''
+        working-directory: .
+        run: echo "Secret MIGRATION_DATABASE_URL belum ada; tidak ada yang dijalankan."
+      - uses: actions/checkout@v4
+        if: env.MIGRATION_DATABASE_URL != ''
+      - uses: actions/setup-python@v5
+        if: env.MIGRATION_DATABASE_URL != ''
+        with:
+          python-version: "3.12"
+      - name: Pasang dependensi
+        if: env.MIGRATION_DATABASE_URL != ''
+        run: pip install uv && uv sync --frozen --no-dev
+      - name: Pasang skema, login role, dan data pertama
+        if: env.MIGRATION_DATABASE_URL != '' && inputs.tugas == 'siapkan'
+        env:
+          API_DB_PASSWORD: ${{ secrets.API_DB_PASSWORD }}
+          WORKER_DB_PASSWORD: ${{ secrets.WORKER_DB_PASSWORD }}
+        run: |
+          uv run --no-sync python -m app.release
+          uv run --no-sync python -m app.seed_demo
+      - name: Kembalikan data demo
+        if: env.MIGRATION_DATABASE_URL != '' && inputs.tugas != 'siapkan'
+        run: uv run --no-sync python -m app.reset_demo --yes
