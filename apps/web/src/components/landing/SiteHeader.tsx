@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 
+import { Logo } from "@/components/Logo";
+
 import { MobileMenu } from "./MobileMenu";
 import styles from "./hero.module.css";
 
@@ -9,7 +11,6 @@ export const NAV = [
   { href: "#masalah", label: "Tantangan" },
   { href: "#cara-kerja", label: "Cara kerja" },
   { href: "#simulasi", label: "Simulasi" },
-  { href: "#kendali-ai", label: "Kendali AI" },
   { href: "/login", label: "Masuk" },
 ];
 
@@ -36,7 +37,7 @@ export function SiteHeader() {
     <header className={styles.header} data-tone={here.surface}>
       <div className={styles.bar}>
         <a href="#utama" className={styles.brand}>
-          RePasok
+          <Logo on="auto" />
         </a>
         <nav className={styles.nav} aria-label="Navigasi utama">
           {NAV.map((item) => (

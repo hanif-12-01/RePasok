@@ -1,6 +1,6 @@
 "use client";
 
-// Dua bagian halaman yang memakai satu keadaan: jejak keputusan (#kendali-ai) dan persetujuan (#coba).
+// Demo yang dapat dimainkan (#coba): persetujuan, jadwal, dan jejak agennya (#kendali-ai) memakai satu keadaan.
 import { useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
 
 import { Trace } from "./Trace";
@@ -117,9 +117,9 @@ export function DecisionDemo() {
     story.current?.focus({ preventScroll: true });
   }, [state]);
 
-  function act(action: Action, focus = true) {
+  function act(action: Action) {
     if (!can(state, action)) return;
-    moveFocus.current = focus;
+    moveFocus.current = true;
     dispatch(action);
     if (action.type === "reset") setTrip("dock");
     if (action.type === "commit") {
@@ -205,137 +205,135 @@ export function DecisionDemo() {
               : ["Tidak ada yang bisa disahkan"];
 
   return (
-    <>
-      <Trace state={state} act={(action) => act(action, false)} />
+    <section id="coba" className={styles.approval} aria-labelledby="judul-coba" data-surface="light">
+      <div className={styles.wrap}>
+        <header className={styles.head}>
+          <h2 id="judul-coba">Toko dan distributor yang memutuskan.</h2>
+          <p>
+            Perankan ketiganya. Simulasi ini berjalan di peramban dengan data sintetis; tidak ada jadwal sungguhan yang
+            berubah.
+          </p>
+        </header>
 
-      <section id="coba" className={styles.approval} aria-labelledby="judul-coba" data-surface="light">
-        <div className={styles.wrap}>
-          <header className={styles.head}>
-            <h2 id="judul-coba">Usulan AI bukan keputusan akhir.</h2>
-            <p>
-              Coba perankan dua toko dan distributor. Simulasi ini berjalan di peramban dengan data sintetis; tidak ada
-              jadwal sungguhan yang berubah.
-            </p>
-          </header>
+        <noscript>
+          <p>Bagian ini memerlukan JavaScript. Hasil hitungannya ada pada tabel di atas.</p>
+        </noscript>
 
-          <noscript>
-            <p>Bagian ini memerlukan JavaScript. Hasil hitungannya ada pada tabel simulasi di atas.</p>
-          </noscript>
+        <div className={styles.statusBar} data-phase={phase}>
+          <strong>{STATUS[phase]}</strong>
+          <ol aria-label="Tahap usulan">
+            {STEPS.map((step, i) => (
+              <li
+                key={step}
+                data-done={STEPS.indexOf(phase) >= i}
+                aria-current={step === phase ? "step" : undefined}
+              >
+                {STATUS[step]}
+              </li>
+            ))}
+          </ol>
+          {can(state, { type: "reset" }) && (
+            <button type="button" onClick={() => act({ type: "reset" })}>
+              Ulangi dari awal
+            </button>
+          )}
+        </div>
 
-          <div className={styles.statusBar} data-phase={phase}>
-            <strong>{STATUS[phase]}</strong>
-            <ol aria-label="Tahap usulan">
-              {STEPS.map((step, i) => (
-                <li
-                  key={step}
-                  data-done={STEPS.indexOf(phase) >= i}
-                  aria-current={step === phase ? "step" : undefined}
-                >
-                  {STATUS[step]}
-                </li>
-              ))}
-            </ol>
-            {can(state, { type: "reset" }) && (
-              <button type="button" onClick={() => act({ type: "reset" })}>
-                Ulangi dari awal
+        <div className={styles.story} aria-live="polite" ref={story} tabIndex={-1}>
+          <p>
+            <Story state={state} />
+          </p>
+        </div>
+
+        <ul className={styles.gates}>
+          {shopGate("A")}
+          {shopGate("partner")}
+          <Gate name="Distributor" status={distributor[0]} tone={distributor[1]}>
+            {phase === "start" && (
+              <button type="button" className={styles.primary} onClick={() => act({ type: "find" })}>
+                Distributor: cari jadwal aman
               </button>
             )}
-          </div>
+            {phase === "draft" && (
+              <button type="button" className={styles.primary} onClick={() => act({ type: "publish" })}>
+                Distributor: terbitkan usulan
+              </button>
+            )}
+            {(phase === "pending" || phase === "ready") && (
+              <button
+                type="button"
+                className={styles.primary}
+                disabled={!can(state, { type: "commit" })}
+                onClick={() => act({ type: "commit" })}
+              >
+                Distributor: sahkan pertukaran
+              </button>
+            )}
+            {phase === "stale" && (
+              <button type="button" className={styles.primary} onClick={() => act({ type: "replan" })}>
+                Lihat hasil analisis ulang
+              </button>
+            )}
+          </Gate>
+        </ul>
 
-          <div className={styles.story} aria-live="polite" ref={story} tabIndex={-1}>
-            <p>
-              <Story state={state} />
+        <Trace state={state} />
+
+        <div className={styles.result}>
+          <div>
+            <NetworkStage
+              stage={stage}
+              pose={trip === "arrived" ? ARRIVED : HOME}
+              chips={chips}
+              marks={live || phase === "committed" ? pair : undefined}
+              routes={live ? pair : undefined}
+              stock={stock}
+              trip={trip}
+              onTripEnd={() => setTrip((t) => (t === "go" ? "arrived" : t))}
+              paused={stage.reduced}
+              framed
+              alt="Ilustrasi gudang, tiga toko, dan kendaraan distributor"
+            >
+              <p className={stageStyles.badge} data-phase={phase}>
+                {phase === "committed" ? "Disahkan dalam simulasi" : "Kendaraan belum berangkat"}
+              </p>
+            </NetworkStage>
+            <p className={styles.caption} role="status">
+              {trip === "dock"
+                ? "Hari pada label adalah jadwal resmi di simulasi ini. Garis putus-putus adalah alur informasi, bukan rute barang."
+                : trip === "go"
+                  ? "Ilustrasi: kendaraan berangkat dari gudang menuju Toko A."
+                  : `Ilustrasi: giliran H${official.A} sampai di Toko A. Stok akhir harinya ${stock?.A.units} dari ${SHOPS.A.capacity} unit menurut simulasi.`}
             </p>
           </div>
-
-          <ul className={styles.gates}>
-            {shopGate("A")}
-            {shopGate("partner")}
-            <Gate name="Distributor" status={distributor[0]} tone={distributor[1]}>
-              {phase === "start" && (
-                <button type="button" className={styles.primary} onClick={() => act({ type: "find" })}>
-                  Distributor: cari jadwal aman
-                </button>
-              )}
-              {phase === "draft" && (
-                <button type="button" className={styles.primary} onClick={() => act({ type: "publish" })}>
-                  Distributor: terbitkan usulan
-                </button>
-              )}
-              {(phase === "pending" || phase === "ready") && (
-                <button
-                  type="button"
-                  className={styles.primary}
-                  disabled={!can(state, { type: "commit" })}
-                  onClick={() => act({ type: "commit" })}
-                >
-                  Distributor: sahkan pertukaran
-                </button>
-              )}
-              {phase === "stale" && (
-                <button type="button" className={styles.primary} onClick={() => act({ type: "replan" })}>
-                  Lihat hasil analisis ulang
-                </button>
-              )}
-            </Gate>
-          </ul>
-
-          <div className={styles.result}>
-            <div>
-              <NetworkStage
-                stage={stage}
-                pose={trip === "arrived" ? ARRIVED : HOME}
-                chips={chips}
-                marks={live || phase === "committed" ? pair : undefined}
-                routes={live ? pair : undefined}
-                stock={stock}
-                trip={trip}
-                onTripEnd={() => setTrip((t) => (t === "go" ? "arrived" : t))}
-                paused={stage.reduced}
-                framed
-                alt="Ilustrasi gudang, tiga toko, dan kendaraan distributor"
-              >
-                <p className={stageStyles.badge} data-phase={phase}>
-                  {phase === "committed" ? "Disahkan dalam simulasi" : "Kendaraan belum berangkat"}
+          <div className={styles.calendars}>
+            <section aria-labelledby="kalender-resmi">
+              <h3 id="kalender-resmi">Jadwal resmi di simulasi</h3>
+              <WeekStrip label="Jadwal resmi di simulasi" rows={officialRows} />
+            </section>
+            <section aria-labelledby="kalender-usulan" data-empty={!live}>
+              <h3 id="kalender-usulan">Usulan, belum berlaku</h3>
+              {live ? (
+                <WeekStrip label="Usulan yang belum berlaku" rows={proposedRows} />
+              ) : (
+                <p className={styles.none}>
+                  {phase === "committed"
+                    ? "Tidak ada usulan terbuka. Pertukaran terakhir sudah masuk jadwal resmi."
+                    : phase === "stale"
+                      ? "Usulan A–B tidak berlaku lagi."
+                      : phase === "rejected"
+                        ? "Usulan ditolak."
+                        : "Belum ada usulan."}
                 </p>
-              </NetworkStage>
-              <p className={styles.caption} role="status">
-                {trip === "dock"
-                  ? "Hari pada label adalah jadwal resmi di simulasi ini. Garis putus-putus adalah alur informasi, bukan rute barang."
-                  : trip === "go"
-                    ? "Ilustrasi: kendaraan berangkat dari gudang menuju Toko A."
-                    : `Ilustrasi: giliran H${official.A} sampai di Toko A. Stok akhir harinya ${stock?.A.units} dari ${SHOPS.A.capacity} unit menurut simulasi.`}
-              </p>
-            </div>
-            <div className={styles.calendars}>
-              <section aria-labelledby="kalender-resmi">
-                <h3 id="kalender-resmi">Jadwal resmi di simulasi</h3>
-                <WeekStrip label="Jadwal resmi di simulasi" rows={officialRows} />
-              </section>
-              <section aria-labelledby="kalender-usulan" data-empty={!live}>
-                <h3 id="kalender-usulan">Usulan, belum berlaku</h3>
-                {live ? (
-                  <WeekStrip label="Usulan yang belum berlaku" rows={proposedRows} />
-                ) : (
-                  <p className={styles.none}>
-                    {phase === "committed"
-                      ? "Tidak ada usulan terbuka. Pertukaran terakhir sudah masuk jadwal resmi."
-                      : phase === "stale"
-                        ? "Usulan A–B tidak berlaku lagi."
-                        : phase === "rejected"
-                          ? "Usulan ditolak."
-                          : "Belum ada usulan."}
-                  </p>
-                )}
-              </section>
-              <p className={styles.caption}>
-                {replanned && phase !== "committed" && "Toko B tetap pada jadwal awalnya. "}
-                Kiriman tiap toko tetap {SCENARIOS.qty} unit; barang tidak dipindahkan antartoko.
-              </p>
-            </div>
+              )}
+            </section>
+            <p className={styles.caption}>
+              {replanned && phase !== "committed" && "Toko B tetap pada jadwal awalnya. "}
+              Kiriman tiap toko tetap {SCENARIOS.qty} unit; barang tidak dipindahkan antartoko.
+            </p>
           </div>
         </div>
-      </section>
-    </>
+      </div>
+    </section>
   );
 }

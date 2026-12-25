@@ -7,7 +7,7 @@ import { ScheduleChange } from "@/components/ScheduleChange";
 import { StatusBadge } from "@/components/StatusBadge";
 import { apiMutate } from "@/lib/api-client";
 import { APP_CONFIG } from "@/lib/config";
-import { formatDate, formatDateTime, formatStore } from "@/lib/format";
+import { formatDate, formatDateTime, formatRupiah, formatStore } from "@/lib/format";
 import { useAction, usePolling, useResource } from "@/lib/hooks";
 import { PROPOSAL_STATE_TEXT } from "@/lib/labels";
 import type { DistributorImpact, ItemList, Order, ProposalSummary } from "@/lib/types";
@@ -87,11 +87,13 @@ function CommitDetail({ proposalId }: { proposalId: string }) {
       {data.state !== "COMMITTED" && <ErrorNotice error={commit.error} mutation />}
 
       <section className="card" aria-labelledby="judul-setuju">
-        <h2 id="judul-setuju">Persetujuan toko</h2>
+        <h2 id="judul-setuju">
+          {data.state === "COMMITTED" ? "Ringkasan pertukaran" : "Periksa sebelum mengesahkan"}
+        </h2>
         <ul className="checks">
           {orders.map((order) => (
             <li key={order.order_id} data-done={order.decision === "APPROVE"}>
-              <strong>{formatStore(order.store_id)}</strong>:{" "}
+              <strong>{formatStore(order.store_id)}</strong>, pesanan {order.order_id}:{" "}
               {order.decision === "APPROVE"
                 ? "setuju"
                 : order.decision === "REJECT"
@@ -102,6 +104,7 @@ function CommitDetail({ proposalId }: { proposalId: string }) {
             </li>
           ))}
         </ul>
+        <p>Selisih biaya {formatRupiah(data.my_impact.cost_change_idr)}.</p>
         <p className="muted">
           Versi usulan {data.revision}
           {data.expires_at && data.state !== "COMMITTED"
@@ -109,6 +112,11 @@ function CommitDetail({ proposalId }: { proposalId: string }) {
             : ""}
           .
         </p>
+        {data.state === "READY" && (
+          <p className="muted">
+            Saat Anda mengesahkan, server memeriksa ulang data, batas waktu, dan persetujuan.
+          </p>
+        )}
         {(data.state === "READY" || data.state === "PENDING") && (
           <>
             <button

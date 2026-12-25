@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import "@/components/app.css";
+import { Logo } from "@/components/Logo";
 import { ErrorNotice } from "@/components/Notice";
 import { apiMutate } from "@/lib/api-client";
 import { appFont } from "@/lib/font";
@@ -24,14 +25,14 @@ export function AppShell({ title, me, children }: { title: string; me?: Me; chil
   }
 
   return (
-    <div className={`app ${appFont.className}`}>
+    <div className={`app ${appFont.className}`} data-role={me?.role}>
       <a className="skip-link" href="#konten">
         Lewati ke konten
       </a>
       <header>
         <div className="bar">
           <Link href={me ? HOME[me.role] : "/"} className="brand">
-            RePasok
+            <Logo on={me ? "dark" : "auto"} />
           </Link>
           {me && (
             <>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { NetworkStage } from "./NetworkStage";
 import styles from "./hero.module.css";
@@ -15,6 +15,15 @@ export default function HeroExperience() {
   const [selected, setSelected] = useState<NodeId>("A");
   const [focused, setFocused] = useState(false);
   const [mode, setMode] = useState<Mode>("awal");
+  // Pembanding jadwal baru muncul setelah pengunjung memilih menjelajah, supaya layar pertama tetap ringkas.
+  const [exploring, setExploring] = useState(false);
+  const segment = useRef<HTMLDivElement>(null);
+
+  // Tombol "Jelajahi" hilang saat ditekan; fokusnya diteruskan ke penggantinya.
+  useEffect(() => {
+    if (exploring && document.activeElement === document.body)
+      segment.current?.querySelector("button")?.focus({ preventScroll: true });
+  }, [exploring]);
 
   const info = describe(selected, mode);
   const chips = useMemo(() => arrivals(mode), [mode]);
@@ -24,6 +33,7 @@ export default function HeroExperience() {
   function select(id: NodeId) {
     setSelected(id);
     setFocused(true);
+    setExploring(true);
   }
 
   return (
@@ -46,14 +56,20 @@ export default function HeroExperience() {
       <div className={styles.panel}>
         {/* dirender juga di server supaya ruangnya sudah ada; baru terlihat setelah bisa dipakai */}
         <div className={styles.controls} data-pending={!hydrated}>
-          <div className={styles.segment} role="group" aria-label="Jadwal yang ditampilkan">
-            <button type="button" aria-pressed={mode === "awal"} onClick={() => setMode("awal")}>
-              Kondisi awal
+          {exploring ? (
+            <div className={styles.segment} role="group" aria-label="Jadwal yang ditampilkan" ref={segment}>
+              <button type="button" aria-pressed={mode === "awal"} onClick={() => setMode("awal")}>
+                Kondisi awal
+              </button>
+              <button type="button" aria-pressed={mode === "usulan"} onClick={() => setMode("usulan")}>
+                Usulan RePasok
+              </button>
+            </div>
+          ) : (
+            <button type="button" className={styles.explore} onClick={() => setExploring(true)}>
+              Jelajahi gambar ini
             </button>
-            <button type="button" aria-pressed={mode === "usulan"} onClick={() => setMode("usulan")}>
-              Usulan RePasok
-            </button>
-          </div>
+          )}
         </div>
 
         <p className={styles.caption}>
@@ -62,7 +78,7 @@ export default function HeroExperience() {
             <span className={styles.legend}>Alur informasi jadwal, bukan pengiriman barang</span>
           )}
         </p>
-        <p className={styles.state} role="status" data-pending={!hydrated}>
+        <p className={styles.state} role="status" data-pending={!hydrated || !exploring}>
           {ready ? "Seret model untuk memutar, atau pilih titiknya." : "Pilih titik pada gambar untuk melihat kondisinya."}
         </p>
       </div>

@@ -30,21 +30,21 @@
 
 .head {
   padding: 4px 0 8px;
-  color: #52645c;
+  color: #50645b;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
 
 .head[data-active="true"] {
-  color: #16362c;
+  color: #172923;
   font-weight: 800;
 }
 
 .track i {
   grid-row: 1;
   height: 50px;
-  border: solid #d8ded4;
+  border: solid #dce5df;
   border-width: 1px 0 1px 1px;
   background: #fff;
   transition: background-color 0.2s ease;
@@ -71,7 +71,7 @@
   padding: 9px 0;
   border: 1.5px dashed #a9b5ab;
   border-radius: 8px;
-  color: #52645c;
+  color: #50645b;
   font-size: 12px;
   line-height: 1.2;
   text-align: center;
@@ -90,9 +90,9 @@
 .chip b {
   display: grid;
   place-items: center;
-  border: 2px solid #16362c;
+  border: 2px solid #172923;
   border-radius: 8px;
-  background: #16362c;
+  background: #143b2d;
   color: #f6f7ef;
   font-size: 13.5px;
   font-variant-numeric: tabular-nums;
@@ -100,7 +100,7 @@
 }
 
 .chip[data-draft="true"] b {
-  border: 2px dashed #187d59;
+  border: 2px dashed #0f7255;
   background: #f2f9ee;
   color: #125c42;
 }

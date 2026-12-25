@@ -12,7 +12,6 @@ import { useDays } from "./useDays";
 import { useStage } from "./useStage";
 
 const before = totals(SCENARIOS.cases.ab, "baseline");
-const EMPTY_DAY = SHOPS.A.closing.awal.indexOf(0) + 1;
 const CHIPS = arrivals("awal");
 const PAIR: NodeId[] = ["A", "B"];
 const POSE: Pose = { at: "A", blend: 0.55, zoom: 1.3 };
@@ -150,11 +149,9 @@ export function ProblemNarrative() {
       <div className={styles.link}>
         <Photo name="gudang" sizes="(max-width: 900px) 100vw, 300px" />
         <p>
-          <strong>Kiriman keduanya sama: {SCENARIOS.qty} unit dari satu distributor.</strong> Toko A habis sejak H
-          {EMPTY_DAY} tetapi baru dikirimi H{SHOPS.A.arrival.awal}, sedangkan Toko B yang stoknya masih banyak dikirimi
-          H{SHOPS.B.arrival.awal}. Yang perlu diubah hanya gilirannya.
+          <strong>Kiriman keduanya sama: {SCENARIOS.qty} unit dari satu distributor.</strong> Toko A masih
+          menunggu saat Toko B menerima lebih dari isi raknya. Yang perlu diubah hanya gilirannya.
         </p>
-        <a href="#cara-kerja">Lihat cara kerjanya</a>
       </div>
     </div>
   );

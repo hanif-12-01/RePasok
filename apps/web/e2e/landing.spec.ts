@@ -22,11 +22,15 @@ async function open(page: Page) {
   return errors;
 }
 
-/** Posisi kendaraan sesudah model demo selesai dimuat. */
+/** Posisi kendaraan sesudah model demo selesai dimuat. Model baru dimuat saat adegannya terlihat. */
 async function van(page: Page) {
+  await demo(page).locator("[data-stage-3d]").scrollIntoViewIfNeeded();
   await expect(scene(page, "#coba")).toHaveAttribute("data-van", /\d/, { timeout: 20_000 });
   return scene(page, "#coba").getAttribute("data-van");
 }
+
+/** Rak, grafik, dan pemutar hari ada di rincian yang tertutup. */
+const openDays = (page: Page) => lab(page).getByText("Lihat stok hari demi hari").click();
 
 const press = (page: Page, name: string) => demo(page).getByRole("button", { name, exact: true }).click();
 const status = (page: Page) => demo(page).locator("[data-phase] > strong").first();
@@ -70,32 +74,28 @@ test("foto hanya tiga, semuanya di Tantangan dan termuat", async ({ page }) => {
 });
 
 test.describe("V04 tur empat bab", () => {
-  test("tombol dan guliran memindahkan bab; satu kanvas; Lewati tur ke simulasi", async ({ page }) => {
+  test("tombol memindahkan bab; satu bab terlihat dan satu kanvas", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page);
     for (const [i, title] of ["Deteksi", "Cari alternatif", "Uji rencana", "Ajukan"].entries()) {
       await tour(page).getByRole("button", { name: `Bab ${i + 1}: ${title}` }).click();
       await expect(tour(page).locator("[data-active='true'] h3")).toHaveText(title, { timeout: 15_000 });
       await expect(tour(page).getByRole("button", { name: `Bab ${i + 1}: ${title}` })).toHaveAttribute("aria-current", "step");
-      await expect(tour(page).getByRole("button", { name: "Lewati tur" }).or(tour(page).getByRole("link", { name: "Lewati tur" }))).toBeInViewport();
+      await expect(tour(page).locator("h3:visible")).toHaveCount(1);
       expect(await page.locator("canvas").count()).toBeLessThanOrEqual(1);
     }
     await expect(tour(page).getByText("Masih draf · belum disetujui")).toBeVisible();
-    // guliran biasa ke atas mengembalikan bab sebelumnya
-    await expect
-      .poll(async () => {
-        await page.mouse.wheel(0, -250);
-        return tour(page).locator("[data-active='true'] h3").textContent();
-      })
-      .toBe("Uji rencana");
-    await tour(page).getByRole("link", { name: "Lewati tur" }).click();
-    await expect(lab(page).getByRole("heading", { level: 2 })).toBeInViewport();
+    await expect(tour(page).getByRole("button", { name: "Berikutnya" })).toBeDisabled();
+    await tour(page).getByRole("button", { name: "Sebelumnya" }).click();
+    await expect(tour(page).locator("[data-active='true'] h3")).toHaveText("Uji rencana");
   });
 });
 
 test.describe("V05 dan V06 pembanding jadwal", () => {
   test("hari dan jadwal menggerakkan kalender, rak, dan grafik bersama", async ({ page }) => {
     await open(page);
+    await expect(lab(page).getByRole("slider", { name: "Hari" })).toBeHidden();
+    await openDays(page);
     const root = lab(page).locator("[data-day]");
     const units = (shop: string) => lab(page).locator(`[data-shop=${shop}] [data-units]`);
     await lab(page).getByRole("button", { name: "H3", exact: true }).click();
@@ -122,6 +122,8 @@ test.describe("V05 dan V06 pembanding jadwal", () => {
 
   test("putar 7 hari berhenti di H7 dan bisa dijeda", async ({ page }) => {
     await open(page);
+    await expect(lab(page).getByRole("slider", { name: "Hari" })).toBeHidden();
+    await openDays(page);
     const root = lab(page).locator("[data-day]");
     await lab(page).getByRole("button", { name: "Putar 7 hari" }).click();
     await expect(root).toHaveAttribute("data-day", "3", { timeout: 5_000 });
@@ -134,7 +136,7 @@ test.describe("V05 dan V06 pembanding jadwal", () => {
     await expect(lab(page).getByRole("button", { name: "Putar 7 hari" })).toBeVisible();
   });
 
-  test("hasil 12 ke 0, 6 ke 0, 4 dari 4 sama dengan fixture, di pembanding dan penutup", async ({ page }) => {
+  test("hasil 12 ke 0, 6 ke 0, 4 dari 4 sama dengan fixture, di pembanding", async ({ page }) => {
     await open(page);
     expect([totals(ab, "baseline"), totals(ab, "proposed")]).toMatchObject([
       { shortageA: 12, excessPartner: 6 },
@@ -142,9 +144,7 @@ test.describe("V05 dan V06 pembanding jadwal", () => {
     ]);
     const results = lab(page).locator("dl dd");
     await expect(results).toHaveText(["12 → 0", "6 → 0", "4/4"]);
-    const closing = page.locator("section[aria-labelledby=judul-penutup]");
-    await expect(closing.locator("dd")).toHaveText(["12 → 0", "6 → 0", "4/4"]);
-    await expect(closing.getByText("Pada skenario sintetis ini")).toBeVisible();
+    await expect(lab(page).getByText("Simulasi · Data sintetis")).toBeVisible();
     const rows = lab(page).locator("[role=region] tbody tr");
     await expect(rows).toHaveCount(4);
     for (const [i, s] of ab.proposed.scenarios.entries()) {
@@ -206,6 +206,16 @@ test.describe("V07-V11 persetujuan", () => {
     expect(errors).toEqual([]);
   });
 
+  test("mengesahkan tanpa menggulir dulu tetap menampilkan adegan dan hasilnya", async ({ page }) => {
+    await open(page);
+    await approvedByA(page);
+    await press(page, "Toko B: setuju");
+    await press(page, "Distributor: sahkan pertukaran");
+    await expect(demo(page).locator("[data-stage-3d]")).toBeInViewport({ ratio: 0.9 });
+    await expect(demo(page).getByText("giliran H2 sampai di Toko A", { exact: false })).toBeVisible({ timeout: 20_000 });
+    await expect(calendar(page, "Jadwal resmi di simulasi")).toContainText("H6");
+  });
+
   test("V11 menolak sebelum disahkan: tidak ada yang berubah, lalu reset", async ({ page }) => {
     await open(page);
     await press(page, "Distributor: cari jadwal aman");
@@ -241,7 +251,7 @@ test.describe("V13 papan ketik, gerak dikurangi, dan layar kecil", () => {
     await expect(demo(page).getByText("giliran H2 sampai di Toko A", { exact: false })).toBeVisible({ timeout: 5_000 });
   });
 
-  test("gerak dikurangi: tur tidak dikunci ke guliran dan semua isinya terjangkau", async ({ page }) => {
+  test("gerak dikurangi: semua isi tur terjangkau", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await open(page);
     await tour(page).getByRole("button", { name: "Berikutnya" }).click();
@@ -284,6 +294,7 @@ test.describe("V13 papan ketik, gerak dikurangi, dan layar kecil", () => {
       await tour(page).getByRole("button", { name: "Berikutnya" }).tap();
       await expect(tour(page).getByRole("heading", { name: "Cari alternatif" })).toBeVisible();
       await expect(tour(page).getByRole("heading", { name: "Deteksi" })).toBeHidden();
+      await openDays(page);
       await lab(page).getByRole("group", { name: "Grafik toko" }).getByRole("button", { name: "Toko B" }).tap();
       await expect(lab(page).getByText("Stok Toko B, akhir hari")).toBeVisible();
       await expect(lab(page).getByText("Stok Toko A, akhir hari")).toBeHidden();
@@ -296,13 +307,30 @@ test.describe("V13 papan ketik, gerak dikurangi, dan layar kecil", () => {
   });
 });
 
+for (const [width, height] of [[1440, 900], [390, 844]] as const)
+  test(`Coba demo di hero langsung ke tombol pertama yang bisa ditekan, ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await open(page);
+    const hero = page.locator("section[aria-labelledby=judul]");
+    await expect(hero.getByRole("link", { name: "Masuk ke aplikasi" })).toHaveAttribute("href", "/login");
+    await hero.getByRole("link", { name: "Coba demo" }).click();
+    const first = demo(page).getByRole("button", { name: "Distributor: cari jadwal aman" });
+    await expect(first).toBeInViewport({ ratio: 1 });
+    await expect(agent(page).getByText("Belum dijalankan")).toHaveCount(5);
+    await first.click();
+    await expect(agent(page).getByText("A–B, belum berlaku", { exact: false })).toBeVisible();
+    await expect(agent(page).getByText("Simulasi lokal, bukan panggilan model")).toBeVisible();
+  });
+
 test("header menandai bagian aktif dan warnanya mengikuti bagian", async ({ page }) => {
   await open(page);
   const nav = page.getByRole("navigation", { name: "Navigasi utama" });
-  for (const [name, tone] of [["Simulasi", "light"], ["Cara kerja", "dark"], ["Kendali AI", "light"]]) {
+  const header = page.locator("header[data-tone]");
+  await expect(header).toHaveAttribute("data-tone", "dark");
+  for (const name of ["Simulasi", "Cara kerja", "Tantangan"]) {
     await nav.getByRole("link", { name }).click();
     await expect(nav.locator("[aria-current]")).toHaveText(name);
-    await expect(page.locator("header[data-tone]")).toHaveAttribute("data-tone", tone);
+    await expect(header).toHaveAttribute("data-tone", "light");
   }
 });
 

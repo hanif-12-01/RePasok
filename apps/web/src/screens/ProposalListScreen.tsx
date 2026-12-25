@@ -23,6 +23,13 @@ function nextAction(item: ProposalListItem): string | null {
   return item.state === "PENDING" && !item.my_impact.my_choice ? "Jawab usulan" : null;
 }
 
+/** Pihak yang ditunggu. Hanya distributor yang menerima keputusan kedua toko dari server. */
+function waitingFor(item: ProposalListItem): string | null {
+  if (item.state !== "PENDING" || !("orders" in item.my_impact)) return null;
+  const stores = item.my_impact.orders.filter((order) => !order.decision).map((order) => formatStore(order.store_id));
+  return stores.length ? `Menunggu jawaban ${stores.join(" dan ")}. ` : null;
+}
+
 function ProposalCard({ item }: { item: ProposalListItem }) {
   const impact = item.my_impact;
   const text = PROPOSAL_STATE_TEXT[item.state];
@@ -38,22 +45,19 @@ function ProposalCard({ item }: { item: ProposalListItem }) {
         <h3>{title}</h3>
         <StatusBadge label={text.label} tone={text.tone} />
       </div>
-      <dl className="facts">
+      <ul className="changes">
         {rows.map((row) => (
-          <div key={row.order_id}>
-            <dt>Pesanan {row.order_id}</dt>
-            <dd>
-              <ScheduleChange from={row.current_eta_date} to={row.proposed_eta_date} />
-            </dd>
-          </div>
+          <li key={row.order_id}>
+            <span className="muted">Pesanan {row.order_id}</span>
+            <ScheduleChange from={row.current_eta_date} to={row.proposed_eta_date} />
+          </li>
         ))}
-        {item.expires_at && OPEN.has(item.state) && (
-          <div>
-            <dt>Batas jawab</dt>
-            <dd>{formatDateTime(item.expires_at)}</dd>
-          </div>
-        )}
-      </dl>
+      </ul>
+      <p className="muted">
+        {waitingFor(item)}
+        {item.expires_at && OPEN.has(item.state) && `Batas jawab ${formatDateTime(item.expires_at)}. `}
+        Nomor usulan {item.proposal_id.replace(/^prop-/, "").slice(0, 6).toUpperCase()}
+      </p>
       <Link
         href={`/usulan/${encodeURIComponent(item.proposal_id)}`}
         className={action ? "button primary" : "button"}
@@ -67,7 +71,7 @@ function ProposalCard({ item }: { item: ProposalListItem }) {
 
 const EMPTY: Record<Role, { text: string; href: string; link: string }> = {
   DISTRIBUTOR: {
-    text: "Belum ada usulan terbuka. Mulai analisis dari pesanan yang berisiko.",
+    text: "Belum ada usulan terbuka. Mulai analisis dari pesanan di Antrean.",
     href: "/antrean",
     link: "Buka antrean",
   },
@@ -78,12 +82,30 @@ const EMPTY: Record<Role, { text: string; href: string; link: string }> = {
   },
 };
 
+const SECTIONS: Record<Role, { action: string; waiting: string }> = {
+  DISTRIBUTOR: { action: "Perlu tindakan Anda", waiting: "Menunggu toko" },
+  STORE: { action: "Perlu jawaban Anda", waiting: "Menunggu pihak lain" },
+};
+
+function Group({ id, title, items }: { id: string; title: string; items: ProposalListItem[] }) {
+  if (items.length === 0) return null;
+  return (
+    <section aria-labelledby={id}>
+      <h2 id={id}>{title}</h2>
+      <ul className="stack">
+        {items.map((item) => (
+          <ProposalCard key={item.proposal_id} item={item} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function ProposalInbox({ role }: { role: Role }) {
   const list = useResource<ItemList<ProposalListItem>>("/proposals");
   usePolling(true, list, APP_CONFIG.proposalPollIntervalMs);
   const items = list.data?.items ?? [];
   const open = items.filter((item) => OPEN.has(item.state));
-  const closed = items.filter((item) => !OPEN.has(item.state));
   return (
     <>
       <ErrorNotice error={list.error} onRetry={() => void list.reload()} />
@@ -96,21 +118,17 @@ function ProposalInbox({ role }: { role: Role }) {
           </Link>
         </div>
       )}
-      <ul className="stack">
-        {open.map((item) => (
-          <ProposalCard key={item.proposal_id} item={item} />
-        ))}
-      </ul>
-      {closed.length > 0 && (
-        <section aria-labelledby="judul-selesai">
-          <h2 id="judul-selesai">Sudah selesai</h2>
-          <ul className="stack">
-            {closed.map((item) => (
-              <ProposalCard key={item.proposal_id} item={item} />
-            ))}
-          </ul>
-        </section>
-      )}
+      <Group
+        id="judul-perlu"
+        title={SECTIONS[role].action}
+        items={open.filter((item) => nextAction(item) !== null)}
+      />
+      <Group
+        id="judul-menunggu"
+        title={SECTIONS[role].waiting}
+        items={open.filter((item) => nextAction(item) === null)}
+      />
+      <Group id="judul-selesai" title="Sudah selesai" items={items.filter((item) => !OPEN.has(item.state))} />
     </>
   );
 }

@@ -8,6 +8,9 @@ const pin = (page: Page, name: string) => hero(page).getByRole("button", { name:
 const info = (page: Page) => hero(page).locator("[aria-live=polite]");
 const button = (page: Page, name: string) => hero(page).getByRole("button", { name, exact: true });
 
+/** Pembanding jadwal dan petunjuknya baru muncul setelah pengunjung memilih menjelajah. */
+const explore = (page: Page) => button(page, "Jelajahi gambar ini").click();
+
 /** Buka halaman dan catat semua galat di konsol. */
 async function open(page: Page) {
   const errors: string[] = [];
@@ -33,11 +36,14 @@ test.describe("V01 hero terbaca tanpa login", () => {
   test("desktop 1440x900: judul, CTA, dan model ada, tanpa bar kontrol atau label status di layar pertama", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     const errors = await open(page);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Barang harus tiba sebelum rak kosong.");
-    await expect(hero(page).getByRole("link", { name: "Coba simulasi" })).toHaveAttribute("href", "#coba");
-    await expect(hero(page).getByRole("link", { name: "Lihat cara kerja" })).toHaveAttribute("href", "#cara-kerja");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Atur ulang jadwal pasokan sebelum stok habis");
+    await expect(hero(page).getByRole("link", { name: "Coba demo" })).toHaveAttribute("href", "#coba");
+    await expect(hero(page).getByRole("link", { name: "Masuk ke aplikasi" })).toHaveAttribute("href", "/login");
     await ready(page);
     await expect(hero(page).getByText("Contoh jaringan distribusi · Data sintetis")).toBeInViewport();
+    await expect(button(page, "Usulan RePasok")).toHaveCount(0);
+    await explore(page);
+    await expect(button(page, "Kondisi awal")).toBeFocused();
     await expect(button(page, "Usulan RePasok")).toBeInViewport({ ratio: 1 });
     for (const name of ["Putar ke kiri", "Perbesar", "Jeda gerak", "Reset tampilan", "Tampilan ringan"])
       await expect(button(page, name)).toHaveCount(0);
@@ -52,6 +58,7 @@ test.describe("V01 hero terbaca tanpa login", () => {
     await page.setViewportSize({ width: 1366, height: 768 });
     await open(page);
     await ready(page);
+    await explore(page);
     await expect(hero(page).getByText("Seret model untuk memutar", { exact: false })).toBeInViewport({ ratio: 1 });
     await noOverflow(page);
   });
@@ -78,7 +85,7 @@ test.describe("V01 hero terbaca tanpa login", () => {
     test("tampilan ringan dulu, semua titik dan mode ada, 3D bisa dinyalakan", async ({ page }) => {
       const errors = await open(page);
       await expect(page.getByRole("heading", { level: 1 })).toBeInViewport({ ratio: 1 });
-      await expect(hero(page).getByRole("link", { name: "Coba simulasi" })).toBeInViewport({ ratio: 1 });
+      await expect(hero(page).getByRole("link", { name: "Coba demo" })).toBeInViewport({ ratio: 1 });
       expect(await page.locator("canvas").count()).toBe(0);
       for (const name of ["Gudang", "Toko A", "Toko B", "Toko C"]) await expect(pin(page, name)).toBeVisible();
       await pin(page, "Toko B").tap();
@@ -99,6 +106,7 @@ test.describe("V01 hero terbaca tanpa login", () => {
 
     test("tanpa gulir mendatar dan label toko tidak bertumpuk", async ({ page }) => {
       await open(page);
+      await explore(page);
       for (const mode of ["Kondisi awal", "Usulan RePasok"]) {
         await button(page, mode).click();
         const boxes = [];
@@ -170,6 +178,7 @@ test("mode hemat data dan memori kecil memulai dari tampilan ringan", async ({ p
 test("V03 ganti jadwal: tanggal A dan B bertukar, tetap belum disetujui, kendaraan diam", async ({ page }) => {
   await open(page);
   await ready(page);
+  await explore(page);
   await expect(button(page, "Kondisi awal")).toHaveAttribute("aria-pressed", "true");
   await expect(pin(page, "Toko A")).toHaveText("Toko AH6");
   await expect(pin(page, "Toko B")).toHaveText("Toko BH2");
@@ -199,6 +208,7 @@ test("V03 ganti jadwal: tanggal A dan B bertukar, tetap belum disetujui, kendara
 
 test.describe("V12 tanpa 3D halaman tetap utuh", () => {
   async function stillWorks(page: Page) {
+    await explore(page);
     await expect(hero(page).getByText("Pilih titik pada gambar", { exact: false })).toBeVisible({ timeout: 20_000 });
     await expect(hero(page).getByRole("img")).toBeVisible();
     await expect(page.locator("canvas")).toHaveCount(0);
@@ -235,7 +245,7 @@ test.describe("V12 tanpa 3D halaman tetap utuh", () => {
     test("judul, tautan, gambar, dan angka tetap ada; tidak ada tombol mati", async ({ page }) => {
       await page.goto("/");
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-      await expect(hero(page).getByRole("link", { name: "Coba simulasi" })).toBeVisible();
+      await expect(hero(page).getByRole("link", { name: "Coba demo" })).toBeVisible();
       await expect(hero(page).getByRole("img")).toBeVisible();
       await expect(hero(page).getByText("12 dari 30 unit", { exact: false })).toBeVisible();
       await expect(hero(page).getByRole("button")).toHaveCount(0);

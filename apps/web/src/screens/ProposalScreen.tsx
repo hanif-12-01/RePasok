@@ -8,12 +8,13 @@ import { ScheduleChange } from "@/components/ScheduleChange";
 import { StatusBadge } from "@/components/StatusBadge";
 import { apiMutate } from "@/lib/api-client";
 import { APP_CONFIG } from "@/lib/config";
-import { formatDateTime, formatRupiah, formatStore } from "@/lib/format";
+import { formatDate, formatDateTime, formatRupiah, formatStore } from "@/lib/format";
 import { useAction, usePolling, useResource } from "@/lib/hooks";
 import { PROPOSAL_STATE_TEXT, reasonText } from "@/lib/labels";
 import type {
   DecisionChoice,
   DistributorImpact,
+  ProposalState,
   ProposalSummary,
   Role,
   StoreImpact,
@@ -21,6 +22,7 @@ import type {
 } from "@/lib/types";
 
 const CHOICE_LABELS: Record<DecisionChoice, string> = { APPROVE: "Setuju", REJECT: "Menolak" };
+const OPEN: ReadonlySet<ProposalState> = new Set(["DRAFT", "PENDING", "READY"]);
 
 function projectionText(row: StoreProjection, unit: string): string {
   const problems = [
@@ -28,6 +30,34 @@ function projectionText(row: StoreProjection, unit: string): string {
     row.peak_excess > 0 && `${row.peak_excess} ${unit} melebihi rak`,
   ].filter(Boolean);
   return problems.length > 0 ? problems.join(", ") : "aman";
+}
+
+function dayDifference(from: string, to: string): string {
+  const days = Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
+  if (days === 0) return "Tanggalnya sama.";
+  return days < 0 ? `${-days} hari lebih awal.` : `${days} hari lebih lambat.`;
+}
+
+/** Satu kalimat dari proyeksi server untuk toko ini saja. */
+function stockSummary(impact: StoreImpact): string {
+  const { baseline, proposed } = impact.projection;
+  const now = baseline.find((row) => row.late_days === 0);
+  const next = proposed.find((row) => row.late_days === 0);
+  const latest = Math.max(0, ...proposed.map((row) => row.late_days));
+  const parts = [];
+  if (now && next) {
+    parts.push(
+      `Bila kiriman tepat waktu: jadwal sekarang ${projectionText(now, impact.unit)}, jadwal usulan ${projectionText(next, impact.unit)}.`
+    );
+  }
+  if (latest > 0) {
+    parts.push(
+      proposed.every((row) => row.safe)
+        ? `Jadwal usulan tetap aman walau terlambat ${latest} hari.`
+        : `Jadwal usulan belum aman bila terlambat ${latest} hari.`
+    );
+  }
+  return parts.join(" ");
 }
 
 function StoreView({
@@ -42,6 +72,8 @@ function StoreView({
   const [asking, setAsking] = useState<DecisionChoice | null>(null);
   const decide = useAction(reload);
   const canDecide = proposal.state === "PENDING" && impact.my_choice === null;
+  const open = OPEN.has(proposal.state);
+  const committed = proposal.state === "COMMITTED";
 
   function send(choice: DecisionChoice) {
     void decide
@@ -63,37 +95,59 @@ function StoreView({
     <>
       <section className="card" aria-labelledby="judul-jadwal">
         <h2 id="judul-jadwal">
-          {impact.sku} · {impact.qty} {impact.unit}
+          {committed
+            ? "Tanggal tiba yang disahkan"
+            : open
+              ? "Usulan tanggal tiba baru"
+              : "Usulan lama, tidak dipakai"}
         </h2>
-        <p className="big">
-          <ScheduleChange from={impact.current_eta_date} to={impact.proposed_eta_date} />
-        </p>
         <p>
+          {impact.sku} · {impact.qty} {impact.unit}
+        </p>
+        <div className="dates">
+          <div>
+            <small>{committed ? "Sebelumnya" : "Jadwal sekarang"}</small>
+            <strong>{formatDate(impact.current_eta_date)}</strong>
+          </div>
+          <span aria-hidden="true">→</span>
+          <div>
+            <small>{committed ? "Jadwal resmi" : "Diusulkan"}</small>
+            <strong>{formatDate(impact.proposed_eta_date)}</strong>
+          </div>
+        </div>
+        <p>
+          {dayDifference(impact.current_eta_date, impact.proposed_eta_date)}{" "}
           {impact.cost_change_idr === 0
             ? "Biaya kirim tidak berubah."
             : `Biaya kirim berubah ${formatRupiah(impact.cost_change_idr)}.`}
         </p>
-        <table>
-          <caption>Perkiraan stok toko Anda selama tujuh hari</caption>
-          <thead>
-            <tr>
-              <th scope="col">Bila kiriman</th>
-              <th scope="col">Jadwal sekarang</th>
-              <th scope="col">Jadwal usulan</th>
-            </tr>
-          </thead>
-          <tbody>
-            {impact.projection.baseline.map((row, index) => (
-              <tr key={row.late_days}>
-                <th scope="row">
-                  {row.late_days === 0 ? "tepat waktu" : `terlambat ${row.late_days} hari`}
-                </th>
-                <td>{projectionText(row, impact.unit)}</td>
-                <td>{projectionText(impact.projection.proposed[index], impact.unit)}</td>
+        <p>
+          <strong>Dampak ke stok Anda.</strong> {stockSummary(impact)}
+        </p>
+        <details>
+          <summary>Lihat rincian simulasi</summary>
+          <table>
+            <caption>Perkiraan stok toko Anda selama tujuh hari</caption>
+            <thead>
+              <tr>
+                <th scope="col">Bila kiriman</th>
+                <th scope="col">Jadwal sekarang</th>
+                <th scope="col">Jadwal usulan</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {impact.projection.baseline.map((row, index) => (
+                <tr key={row.late_days}>
+                  <th scope="row">
+                    {row.late_days === 0 ? "tepat waktu" : `terlambat ${row.late_days} hari`}
+                  </th>
+                  <td>{projectionText(row, impact.unit)}</td>
+                  <td>{projectionText(impact.projection.proposed[index], impact.unit)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </details>
       </section>
 
       <section className="card" aria-labelledby="judul-keputusan">
@@ -105,6 +159,9 @@ function StoreView({
             Anda sudah menjawab: <strong>{CHOICE_LABELS[impact.my_choice]}</strong>.
           </p>
         )}
+        {impact.my_choice === "APPROVE" && open && (
+          <p>Jadwal resmi masih mengikuti tanggal sekarang hingga distributor mengesahkan.</p>
+        )}
         {!canDecide && !impact.my_choice && <p>Usulan ini sudah tidak bisa dijawab.</p>}
         {canDecide && !asking && (
           <>
@@ -113,10 +170,10 @@ function StoreView({
             )}
             <div className="actions">
               <button type="button" className="primary" onClick={() => setAsking("APPROVE")}>
-                Setuju
+                Setujui jadwal ini
               </button>
               <button type="button" onClick={() => setAsking("REJECT")}>
-                Tolak
+                Tolak usulan
               </button>
             </div>
           </>
@@ -150,6 +207,26 @@ function StoreView({
   );
 }
 
+/** Posisi usulan dalam alur persetujuan. Tidak ditampilkan untuk usulan yang gugur. */
+function ApprovalSteps({ state }: { state: ProposalState }) {
+  const position = { DRAFT: 1, PENDING: 2, READY: 3, COMMITTED: 4 }[state as string];
+  if (position === undefined) return null;
+  const steps = ["Draf dibuat", "Dikirim ke toko", "Persetujuan toko", "Pengesahan"];
+  return (
+    <ol className="steps" aria-label="Alur persetujuan">
+      {steps.map((label, index) => {
+        const status = index < position ? "done" : index === position ? "now" : "next";
+        return (
+          <li key={label} data-state={status}>
+            <strong>{label}</strong>
+            {status === "done" ? "Selesai" : status === "now" ? "Giliran sekarang" : "Belum"}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 function DistributorView({
   proposal,
   impact,
@@ -177,30 +254,34 @@ function DistributorView({
 
   return (
     <>
+      <ApprovalSteps state={proposal.state} />
       <section className="card" aria-labelledby="judul-jadwal">
-        <h2 id="judul-jadwal">Pertukaran yang diusulkan</h2>
-        <dl className="facts">
+        <h2 id="judul-jadwal">
+          {proposal.state === "COMMITTED"
+            ? "Pertukaran yang disahkan"
+            : OPEN.has(proposal.state)
+              ? "Pertukaran yang diusulkan"
+              : "Usulan lama, tidak dipakai"}
+        </h2>
+        <ul className="changes">
           {impact.orders.map((order) => (
-            <div key={order.order_id}>
-              <dt>
-                {formatStore(order.store_id)}, pesanan {order.order_id}
-              </dt>
-              <dd>
-                <ScheduleChange from={order.current_eta_date} to={order.proposed_eta_date} />
-                {proposal.state !== "DRAFT" && (
+            <li key={order.order_id}>
+              <span>
+                <span className="who">
+                  {formatStore(order.store_id)}, pesanan {order.order_id}
+                </span>
+                {proposal.state !== "DRAFT" && OPEN.has(proposal.state) && (
                   <span className="muted">
                     {" "}
                     · {order.decision ? CHOICE_LABELS[order.decision] : "Belum menjawab"}
                   </span>
                 )}
-              </dd>
-            </div>
+              </span>
+              <ScheduleChange from={order.current_eta_date} to={order.proposed_eta_date} />
+            </li>
           ))}
-          <div>
-            <dt>Selisih biaya</dt>
-            <dd>{formatRupiah(impact.cost_change_idr)}</dd>
-          </div>
-        </dl>
+        </ul>
+        <p>Selisih biaya {formatRupiah(impact.cost_change_idr)}.</p>
         {impact.reason_code && <p>{reasonText(impact.reason_code)}</p>}
         <p>
           <Link href={analysis}>Lihat jejak analisis</Link>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { DAYS, SCENARIOS, SHOPS, lateLabel, totals } from "@/lib/landing";
 import { NetworkStage } from "./NetworkStage";
@@ -8,7 +8,7 @@ import { CheckIcon } from "./icons";
 import { HOME, arrivals, type NodeId, type Pose } from "./network";
 import stageStyles from "./stage.module.css";
 import styles from "./tour.module.css";
-import { useMedia, useStage } from "./useStage";
+import { useStage } from "./useStage";
 
 const { ab, ac } = SCENARIOS.cases;
 const PAIRS = [ab, ac];
@@ -129,28 +129,12 @@ function SubmitDetail() {
   );
 }
 
-/** Satu panggung, empat bab. Layar lebar mengikuti guliran; layar kecil memakai tombol bab. */
+/** Satu panggung, empat bab, dipindah dengan tombol. */
 export function GuidedSupplyTour() {
   const stage = useStage("tur");
-  const pinned = useMedia("(min-width: 901px) and (min-height: 600px) and (prefers-reduced-motion: no-preference)");
   const [active, setActive] = useState(0);
   const [day, setDay] = useState(1);
-  const list = useRef<HTMLOListElement>(null);
   const chapter = CHAPTERS[active];
-
-  // Bab yang melewati garis di sepertiga atas layar menjadi aktif. Guliran tetap milik pengguna.
-  useEffect(() => {
-    if (!pinned) return;
-    const watch = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries)
-          if (entry.isIntersecting) setActive(Number((entry.target as HTMLElement).dataset.chapter));
-      },
-      { rootMargin: "-38% 0px -60% 0px" },
-    );
-    for (const item of list.current!.children) watch.observe(item);
-    return () => watch.disconnect();
-  }, [pinned]);
 
   // Bab 1: stok turun mengikuti fixture sampai sehari sebelum kiriman tiba.
   useEffect(() => {
@@ -167,17 +151,11 @@ export function GuidedSupplyTour() {
     [active, day],
   );
 
-  function go(next: number) {
-    if (pinned) list.current!.children[next].scrollIntoView({ behavior: "smooth", block: "start" });
-    else setActive(next);
-  }
-
   return (
     <div className={styles.tour} data-active={active}>
-      <ol className={styles.chapters} ref={list}>
+      <ol className={styles.chapters}>
         {CHAPTERS.map((item, i) => (
-          <li key={item.title} data-chapter={i} data-active={i === active}>
-            <p className={styles.number}>{i + 1}</p>
+          <li key={item.title} data-active={i === active}>
             <h3>{item.title}</h3>
             <p>{item.text}</p>
             <p className={styles.more}>{item.more}</p>
@@ -185,7 +163,7 @@ export function GuidedSupplyTour() {
         ))}
       </ol>
 
-      <div className={styles.sticky}>
+      <div className={styles.show}>
         <NetworkStage
           stage={stage}
           pose={chapter.pose}
@@ -212,7 +190,7 @@ export function GuidedSupplyTour() {
           {active === 3 && <SubmitDetail />}
         </div>
         <div className={styles.controls} role="group" aria-label="Bab tur" data-js>
-          <button type="button" onClick={() => go(active - 1)} disabled={active === 0}>
+          <button type="button" onClick={() => setActive(active - 1)} disabled={active === 0}>
             Sebelumnya
           </button>
           <div>
@@ -222,16 +200,15 @@ export function GuidedSupplyTour() {
                 type="button"
                 aria-label={`Bab ${i + 1}: ${item.title}`}
                 aria-current={i === active ? "step" : undefined}
-                onClick={() => go(i)}
+                onClick={() => setActive(i)}
               >
                 {i + 1}
               </button>
             ))}
           </div>
-          <button type="button" onClick={() => go(active + 1)} disabled={active === CHAPTERS.length - 1}>
+          <button type="button" onClick={() => setActive(active + 1)} disabled={active === CHAPTERS.length - 1}>
             Berikutnya
           </button>
-          <a href="#simulasi">Lewati tur</a>
         </div>
       </div>
     </div>

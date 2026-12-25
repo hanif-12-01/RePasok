@@ -11,12 +11,12 @@
 }
 
 .readout {
-  color: #52645c;
+  color: #50645b;
   font-variant-numeric: tabular-nums;
 }
 
 .readout b {
-  color: #16362c;
+  color: #172923;
 }
 
 .chart svg {
@@ -27,12 +27,12 @@
 }
 
 .chart text {
-  fill: #52645c;
+  fill: #50645b;
   font-size: 12.5px;
 }
 
 .chart text[data-active="true"] {
-  fill: #16362c;
+  fill: #172923;
   font-weight: 800;
 }
 
@@ -41,7 +41,7 @@
 }
 
 .capacity {
-  stroke: #16362c;
+  stroke: #172923;
   stroke-dasharray: 2 4;
 }
 
@@ -77,11 +77,11 @@
 }
 
 .series[data-series="usulan"] path {
-  stroke: #187d59;
+  stroke: #0f7255;
 }
 
 .series[data-series="usulan"] circle {
-  fill: #187d59;
+  fill: #0f7255;
 }
 
 .chart summary {
@@ -103,7 +103,7 @@
 
 .chart :is(th, td) {
   padding: 6px 8px;
-  border-bottom: 1px solid #d8ded4;
+  border-bottom: 1px solid #dce5df;
   text-align: left;
 }
 

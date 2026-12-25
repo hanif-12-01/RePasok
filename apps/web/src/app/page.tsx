@@ -8,11 +8,12 @@ import HeroExperience from "@/components/landing/HeroExperience";
 import { ProblemNarrative } from "@/components/landing/ProblemNarrative";
 import { ScheduleLab } from "@/components/landing/ScheduleLab";
 import { SiteHeader } from "@/components/landing/SiteHeader";
+import { Logo } from "@/components/Logo";
 import { appFont } from "@/lib/font";
-import { SCENARIOS, totals } from "@/lib/landing";
+import { SCENARIOS, SHOPS } from "@/lib/landing";
 
 export const metadata: Metadata = {
-  title: "RePasok: barang tiba sebelum rak kosong",
+  title: "RePasok: atur ulang jadwal pasokan sebelum stok habis",
   description:
     "RePasok membantu toko dan distributor menemukan jadwal pasokan yang lebih aman. Agen mengusulkan, manusia memutuskan.",
 };
@@ -31,9 +32,7 @@ const MODEL_CREDITS = [
 ] as const;
 
 export default function LandingPage() {
-  const { ab } = SCENARIOS.cases;
-  const before = totals(ab, "baseline");
-  const after = totals(ab, "proposed");
+  const { stock, demand, closing, arrival } = SHOPS.A;
 
   return (
     <div className={`${styles.page} ${appFont.className}`}>
@@ -48,15 +47,15 @@ export default function LandingPage() {
           <section className={hero.hero} aria-labelledby="judul">
             <div className={hero.copy}>
               <h1 id="judul">
-                Barang harus tiba <span>sebelum rak kosong.</span>
+                Atur ulang jadwal pasokan <span>sebelum stok habis</span>
               </h1>
               <p>
-                RePasok membantu toko dan distributor menemukan jadwal pasokan yang lebih aman berdasarkan kondisi
-                stok, kebutuhan penjualan, dan kapasitas penyimpanan.
+                RePasok menguji pertukaran giliran kirim antara dua toko dari distributor yang sama. Kedua toko
+                menyetujui, distributor mengesahkan.
               </p>
               <div className={hero.actions}>
-                <a href="#coba">Coba simulasi</a>
-                <a href="#cara-kerja">Lihat cara kerja</a>
+                <a href="#coba">Coba demo</a>
+                <a href="/login">Masuk ke aplikasi</a>
               </div>
             </div>
             <HeroExperience />
@@ -71,10 +70,10 @@ export default function LandingPage() {
         >
           <div className={styles.wrap}>
             <header className={styles.head}>
-              <h2 id="judul-masalah">Dua toko. Dua kebutuhan. Satu jadwal yang perlu diperiksa.</h2>
+              <h2 id="judul-masalah">Rak Toko A kosong sebelum kirimannya tiba.</h2>
               <p>
-                Saat persediaan dan pengiriman tidak selaras, satu toko dapat kehabisan produk sementara toko lain
-                menerima lebih cepat dari kebutuhannya.
+                Stoknya {stock} unit dan terjual {demand} per hari, jadi habis pada akhir H
+                {closing.awal.indexOf(0) + 1}. Kiriman berikutnya baru datang H{arrival.awal}.
               </p>
             </header>
             <ProblemNarrative />
@@ -84,23 +83,23 @@ export default function LandingPage() {
         <section
           id="cara-kerja"
           className={styles.section}
-          data-surface="dark"
+          data-surface="light"
           aria-labelledby="judul-cara"
         >
           <div className={styles.wrap}>
             <header className={styles.head}>
-              <h2 id="judul-cara">Dari masalah stok menjadi rencana yang dapat disetujui.</h2>
-              <p>Empat langkah, dari risiko yang terdeteksi sampai draf yang menunggu keputusan manusia.</p>
+              <h2 id="judul-cara">Agen menguji pilihan, lalu membuat draf.</h2>
+              <p>Ikuti empat langkahnya pada contoh yang sama. Belum ada jadwal yang berubah di tahap ini.</p>
             </header>
             <GuidedSupplyTour />
           </div>
         </section>
 
-        <section id="simulasi" className={styles.section} data-surface="light" aria-labelledby="judul-simulasi">
+        <section id="simulasi" className={`${styles.section} ${styles.joined}`} data-surface="light" aria-labelledby="judul-simulasi">
           <div className={styles.wrap}>
             <header className={styles.head}>
-              <h2 id="judul-simulasi">Buktikan jadwal mana yang lebih aman.</h2>
-              <p>Bandingkan dua rencana pengiriman selama tujuh hari.</p>
+              <h2 id="judul-simulasi">Bandingkan jadwal awal dan usulan.</h2>
+              <p>Yang bertukar hanya giliran tiba. Kiriman tiap toko tetap {SCENARIOS.qty} unit.</p>
             </header>
             <ScheduleLab />
           </div>
@@ -115,32 +114,12 @@ export default function LandingPage() {
         >
           <div className={styles.wrap}>
             <header className={styles.head}>
-              <h2 id="judul-penutup">Giliran yang tepat, tanpa menambah barang.</h2>
+              <h2 id="judul-penutup">Jadwal berubah setelah semua pihak setuju.</h2>
               <p>
-                Pada skenario sintetis ini, menukar giliran A dan B memberi hasil berikut. Ini hitungan simulasi, bukan
-                dampak di lapangan.
+                Halaman ini memutar satu contoh sintetis. Aplikasinya menjalankan alur yang sama dengan akun distributor
+                dan toko.
               </p>
             </header>
-            <dl className={styles.results}>
-              <div>
-                <dt>unit permintaan Toko A tak terpenuhi, bila tepat waktu</dt>
-                <dd>
-                  <s>{before.shortageA} →</s> {after.shortageA}
-                </dd>
-              </div>
-              <div>
-                <dt>unit melebihi rak Toko B, bila tepat waktu</dt>
-                <dd>
-                  <s>{before.excessPartner} →</s> {after.excessPartner}
-                </dd>
-              </div>
-              <div>
-                <dt>skenario keterlambatan yang tetap aman</dt>
-                <dd>
-                  {after.safeCount}/{ab.proposed.scenarios.length}
-                </dd>
-              </div>
-            </dl>
             <figure className={styles.wide}>
               <img
                 src="/landing/v3/closing.webp"
@@ -152,7 +131,8 @@ export default function LandingPage() {
               <figcaption>Ilustrasi sesudah pertukaran disahkan dalam simulasi</figcaption>
             </figure>
             <div className={styles.actions}>
-              <a href="#coba">Coba simulasi</a>
+              <a href="#coba">Coba demo</a>
+              <a href="/login">Masuk ke aplikasi</a>
               <a href={REPO_URL} rel="noreferrer">
                 Lihat repositori
               </a>
@@ -164,7 +144,7 @@ export default function LandingPage() {
       <footer className={styles.footer}>
         <div className={styles.wrap}>
           <div>
-            <strong>RePasok</strong>
+            <Logo on="dark" />
             <p>
               Prototipe untuk GDGoC IPB Software Development Tech League 2026. Halaman ini memakai data sintetis dan
               tidak mengubah jadwal di aplikasi.
@@ -191,9 +171,8 @@ export default function LandingPage() {
             <a href="#masalah">Tantangan</a>
             <a href="#cara-kerja">Cara kerja</a>
             <a href="#simulasi">Simulasi</a>
-            <a href="#kendali-ai">Kendali AI</a>
-            <a href="#coba">Persetujuan</a>
-            <a href="/login">Masuk aplikasi</a>
+            <a href="#coba">Coba demo</a>
+            <a href="/login">Masuk</a>
             <a href={REPO_URL} rel="noreferrer">
               Repositori
             </a>

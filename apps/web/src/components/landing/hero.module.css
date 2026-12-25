@@ -15,10 +15,10 @@
 }
 
 .header[data-tone="light"] {
-  --paper: #f5f4ec;
-  --ink: #16362c;
-  --mark: #187d59;
-  --line: #d8ded4;
+  --paper: #f5f7f5;
+  --ink: #172923;
+  --mark: #0f7255;
+  --line: #dce5df;
 }
 
 .bar {
@@ -37,10 +37,17 @@
   align-items: center;
   min-height: 44px;
   margin-right: auto;
-  font-size: 23px;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  text-decoration: none;
+}
+
+.brand img {
+  display: block;
+  width: auto;
+  height: 36px;
+}
+
+.header[data-tone="light"] [data-logo="dark"],
+.header:not([data-tone="light"]) [data-logo="light"] {
+  display: none;
 }
 
 .nav {
@@ -82,7 +89,7 @@
 }
 
 .header[data-tone="light"] .cta {
-  background: #16362c;
+  background: #143b2d;
   color: #f6f7ef;
 }
 
@@ -154,7 +161,7 @@
 .band .copy h1 {
   margin: 0 0 24px;
   color: #f6f7ef;
-  font-size: clamp(44px, 5.2vw, 74px);
+  font-size: clamp(40px, 4.5vw, 64px);
   font-weight: 750;
   line-height: 1.03;
   letter-spacing: -0.045em;
@@ -184,18 +191,19 @@
   justify-content: center;
   min-height: 50px;
   padding: 0 24px;
-  border: 1.5px solid rgba(246, 247, 239, 0.38);
+  border: 1.5px solid transparent;
   border-radius: 12px;
   color: #f6f7ef;
   font-size: 15px;
   font-weight: 700;
-  text-decoration: none;
+  text-underline-offset: 5px;
 }
 
 .band .actions a:first-child {
   border-color: #b8ed90;
   background: #b8ed90;
   color: #102923;
+  text-decoration: none;
 }
 
 .header :is(a, summary):focus-visible {
@@ -257,6 +265,24 @@
   background: #183a31;
 }
 
+/* setinggi pembanding jadwal yang menggantikannya */
+.band .explore {
+  min-height: 54px;
+  padding: 0 20px;
+  border: 1.5px solid rgba(246, 247, 239, 0.38);
+  border-radius: 12px;
+  background: transparent;
+  color: #f6f7ef;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.band .explore:hover {
+  background: rgba(246, 247, 239, 0.1);
+}
+
 .band .segment button {
   min-width: 44px;
   min-height: 44px;
@@ -277,7 +303,7 @@
 
 .band .segment button[aria-pressed="true"] {
   background: #f6f7ef;
-  color: #16362c;
+  color: #172923;
 }
 
 .band .caption,
@@ -310,7 +336,7 @@
   padding: 13px 16px;
   border-radius: 16px;
   background: #f6f7ef;
-  color: #16362c;
+  color: #172923;
   box-shadow: 0 18px 44px rgba(0, 0, 0, 0.35);
   font-size: 13px;
   line-height: 1.55;
@@ -365,7 +391,7 @@
 
   .band .copy h1 {
     margin-bottom: 16px;
-    font-size: clamp(34px, 10.3vw, 56px);
+    font-size: clamp(32px, 9.2vw, 52px);
   }
 
   .band .copy p {
@@ -411,13 +437,23 @@
   }
 }
 
-@media (max-width: 360px) {
+@media (max-width: 480px) {
+  .brand img {
+    height: 28px;
+  }
+}
+
+@media (max-width: 379px) {
   .bar {
     gap: 8px;
   }
 
-  .brand {
-    font-size: 20px;
+  /* Hanya lambangnya: nama tidak akan terbaca di lebar ini. */
+  .brand img {
+    width: 47px;
+    height: 36px;
+    object-fit: cover;
+    object-position: left;
   }
 
   .header .cta {

@@ -29,35 +29,46 @@ export function LoginScreen() {
 
   return (
     <AppShell title="Masuk">
-      <form className="card narrow" onSubmit={handleSubmit}>
-        <ErrorNotice error={login.error} />
-        <label className="field">
-          <span>Nama pengguna</span>
-          <input
-            name="username"
-            autoComplete="username"
-            autoCapitalize="none"
-            spellCheck={false}
-            required
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-          />
-        </label>
-        <label className="field">
-          <span>Kata sandi</span>
-          <input
-            name="password"
-            type="password"
-            autoComplete="current-password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        </label>
-        <button type="submit" className="primary" disabled={login.busy !== null}>
-          {login.busy ? "Memeriksa…" : "Masuk"}
-        </button>
-      </form>
+      <div className="login">
+        <form className="card" onSubmit={handleSubmit}>
+          <ErrorNotice error={login.error} />
+          <label className="field">
+            <span>Nama pengguna</span>
+            <input
+              name="username"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              required
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+            />
+          </label>
+          <label className="field">
+            <span>Kata sandi</span>
+            <input
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </label>
+          <button type="submit" className="primary" disabled={login.busy !== null}>
+            {login.busy ? "Memeriksa…" : "Masuk"}
+          </button>
+        </form>
+        <section aria-labelledby="judul-cara">
+          <h2 id="judul-cara">Untuk distributor dan toko yang dilayaninya</h2>
+          <p>Akun menentukan apa yang terlihat. Setiap toko hanya melihat data tokonya sendiri.</p>
+          <ol>
+            <li>Distributor mencari jadwal aman bersama agen.</li>
+            <li>Kedua toko yang terdampak menyetujui atau menolak.</li>
+            <li>Distributor mengesahkan. Baru saat itu jadwal resmi berubah.</li>
+          </ol>
+        </section>
+      </div>
     </AppShell>
   );
 }

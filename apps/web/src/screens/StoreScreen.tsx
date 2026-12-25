@@ -193,6 +193,10 @@ function StoreCondition() {
 
       <form className="card" onSubmit={handleSubmit} aria-labelledby="judul-form-stok">
         <h2 id="judul-form-stok">Catat stok</h2>
+        <p className="muted">
+          Menyimpan stok tidak langsung mengubah jadwal. Data baru dipakai analisis berikutnya, dan
+          usulan yang dibuat dari data lama menjadi tidak berlaku.
+        </p>
         <ErrorNotice error={save.error} mutation />
         <SuccessNotice message={save.notice} />
         {formProblem && (

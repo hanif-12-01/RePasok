@@ -164,7 +164,7 @@
   border: 0;
   border-radius: 99px;
   background: #f6f7ef;
-  color: #16362c;
+  color: #172923;
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
   font: inherit;
   font-size: 13px;
@@ -193,7 +193,7 @@ button.pin {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #187d59;
+  background: #0f7255;
 }
 
 .pin[data-tone="risk"]::before {
@@ -223,7 +223,7 @@ button.pin {
 
 .day s {
   margin-right: 5px;
-  color: #52645c;
+  color: #50645b;
 }
 
 /* gudang tidak punya hari: seimbangkan jarak kanannya */
@@ -320,7 +320,7 @@ button.pin {
 }
 
 @media (max-width: 480px) {
-  .free .word {
+  .word {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -329,7 +329,7 @@ button.pin {
     white-space: nowrap;
   }
 
-  .free .pin {
+  .pin {
     font-size: 12px;
   }
 }
