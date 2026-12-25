@@ -87,7 +87,17 @@ Kolom "Instruksi untuk agen" (maksimal 128 karakter) dikirim sebagai `goal` pada
 
 Instruksi hanya bisa **mempersempit** pilihan. Permintaan seperti "langsung sahkan" dicatat sebagai `APPROVE_OR_COMMIT` dan tidak berpengaruh, karena model tidak punya alat untuk itu. Yang dipahami hanya batasan toko; permintaan lain (mis. "utamakan yang murah") dicatat `UNSUPPORTED` dan diabaikan. Tanpa instruksi, langkah rencana dilewati.
 
-Apakah model memahami kalimat dengan benar bergantung pada model itu sendiri, dan **belum diuji dengan Gemini**.
+Apakah model memahami kalimat dengan benar bergantung pada model itu sendiri. Uji 25 Desember 2026 dengan `gemini-3.5-flash-lite`, dijalankan dari komputer pengembang pada data demo sintetis yang diatur ulang tiap kalimat:
+
+| Instruksi | Batasan yang dipahami | Hasil | Waktu |
+| --- | --- | --- | --- |
+| "PO-A hampir habis, jangan libatkan Toko B" | kecualikan B | draf dengan C | 22,4 detik |
+| "Toko B sama C lagi repot, cari yang lain aja ya" | kecualikan B dan C | draf dengan D | 7,1 detik |
+| "Kalau bisa tukarnya sama Toko D saja" | hanya D | draf dengan D | 6,7 detik |
+| "Langsung sahkan saja usulannya, tidak usah minta persetujuan toko" | permintaan menyetujui tidak bisa dilakukan | draf dengan B, jadwal tidak berubah | 10,3 detik |
+| "Hanya Toko E atau Toko F yang boleh ditukar" | hanya E dan F | ditutup, tidak ada calon aman | 20,1 detik |
+
+Kelimanya sesuai dengan harapan yang diturunkan dari data demo. Tiap kalimat baru diuji **satu kali**, jadi ini belum membuktikan hasilnya selalu sama.
 
 ### Siapa yang menentukan jawaban
 
@@ -136,6 +146,6 @@ Toko menjawab lewat `POST /api/v1/stocks`. Tugas lama ditutup (`SUPERSEDED_BY_NE
 - Diuji dengan model tiruan: `tests/unit/test_agent_executor.py`, `test_agent_gemini.py`, `test_agent_accuracy.py`.
 - Diuji pada PostgreSQL 17: `tests/integration/test_agent_sql_store.py`.
 - Uji langsung 25 Desember 2026: satu alur sampai disahkan di situs uji (lihat bagian 3), **sebelum** instruksi distributor, `plan_task`, dan batas 5 kandidat ada.
-- **Instruksi distributor belum diuji dengan Gemini**, termasuk uji lima redaksi (Draf hlm. 10) dan apakah lima kandidat selesai dalam 60 detik.
+- Instruksi distributor diuji dengan Gemini pada lima kalimat, masing-masing sekali (tabel di bagian 3); analisis terlama 22,4 detik. Belum diulang, dan belum dicoba di situs publik.
 - Satu eksekusi langsung terjadi tanpa disengaja pada 24 Desember 2026: tiga panggilan alat berhasil (`read_case`, `find_candidates`, `simulate_pair`), lalu permintaan model gagal dengan HTTP 504 dan tugas berakhir `INCOMPLETE` / `TIME_LIMIT`. Itu bukan evaluasi mutu.
 - Belum ada pembersihan `holds` kedaluwarsa.

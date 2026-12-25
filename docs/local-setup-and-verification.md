@@ -39,7 +39,7 @@ Setelah instruksi distributor dan enam toko ditambahkan, yang dijalankan ulang h
 
 **Di layanan hosting (25 Desember 2026):** web dan API di Vercel dengan database Supabase; satu alur lengkap dengan `gemini-3.5-flash-lite` sampai disahkan, lalu data demo di-reset.
 
-**Belum diverifikasi:** layar operasional di ponsel fisik, Safari, dan Firefox; `worker` sebagai layanan jangka panjang; skrip init pada volume database lama; evaluasi Gemini berulang dan lima redaksi. Typecheck dan build web lolos. Tes landing dijelaskan di [landing-v3-rencana.md](landing-v3-rencana.md).
+**Belum diverifikasi:** layar operasional di ponsel fisik, Safari, dan Firefox; `worker` sebagai layanan jangka panjang; skrip init pada volume database lama; evaluasi Gemini berulang (lima instruksi baru diuji sekali masing-masing). Typecheck dan build web lolos. Tes landing dijelaskan di [landing-v3-rencana.md](landing-v3-rencana.md).
 
 Versi yang dipakai saat verifikasi: Python 3.12 (venv `apps/api/.venv`), Docker 29.10.2, Docker Compose 5.8.1, citra `postgres:17-alpine`. Dependensi Python dikunci di `apps/api/uv.lock`; dependensi web di `apps/web/package-lock.json`.
 
