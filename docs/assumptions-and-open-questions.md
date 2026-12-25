@@ -36,7 +36,7 @@ Sumber: **TukarGiliran / Draf Teknis 0.1** (hlm. 1, 3, 4, 7, 8, 10, 11, 13) sert
 6. **Rate limiting** — ada untuk login (per nama pengguna, di memori proses) dan analisis baru (per distributor). Belum ada batas per IP atau untuk endpoint lain. Karena dihitung per nama pengguna, orang lain bisa menahan login sebuah akun demo sampai 60 detik; angkanya perlu disetujui tim.
 7. **Biaya hash sandi** — login butuh sekitar 1,5 detik pada mesin yang sedang sibuk; ukur di server demo.
 8. **Retensi** `audit_events`, `requests`, dan `sessions` belum ditentukan.
-9. **Data demo cepat kedaluwarsa** — batas perubahan habis di akhir hari seed dan stok basi setelah 24 jam. `python -m app.reset_demo --yes` mengembalikannya ke awal; jadwal menjalankannya untuk demo dan akses juri belum ditetapkan.
+9. **Data demo cepat kedaluwarsa** — batas perubahan habis di akhir hari seed dan stok basi setelah 24 jam. Alur GitHub **Database demo** memeriksanya tiap jam dan mengganti data yang sudah kedaluwarsa (`app.reset_demo --yes --jika-kedaluwarsa`). Jadwal GitHub bisa terlambat atau terlewat, jadi reset manual sebelum penilaian tetap perlu. Akses juri belum ditetapkan.
 10. **Ketersediaan model** (hlm. 3 & 4)
     - `gemini-3.5-flash-lite` baru berhasil sekali di situs publik (25 Des 2026). Lima instruksi berbeda sesuai harapan, masing-masing sekali, dari komputer pengembang (25 Des 2026). Keandalan berulang belum diuji.
 11. **Kesesuaian runtime** — verifikasi memakai Python 3.12, PostgreSQL 17, dan citra Node.js 22 untuk `web`. Belum dicoba di layanan hosting.

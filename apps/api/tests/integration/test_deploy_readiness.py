@@ -185,6 +185,25 @@ def test_reset_restores_demo_data_and_keeps_sessions(clean_db):
     assert user.get("/auth/me").status_code == 200
 
 
+def test_periodic_reset_only_touches_expired_data(clean_db):
+    seed_demo_data()
+    user = ApiUser("distributor")
+    assert user.post("/analyses", {"order_id": "PO-A", "goal": "g"}).status_code == 202
+
+    def jobs() -> int:
+        with Session(clean_db) as db:
+            return db.scalar(select(func.count()).select_from(AgentJob))
+
+    reset_demo.main(["--yes", "--jika-kedaluwarsa"])
+    assert jobs() == 1  # masih berlaku: pekerjaan penguji tidak dihapus
+
+    with Session(clean_db) as db, db.begin():
+        db.execute(text("UPDATE slots SET cutoff_at = now() - interval '1 minute'"))
+    reset_demo.main(["--yes", "--jika-kedaluwarsa"])
+    assert jobs() == 0
+    assert not reset_demo.demo_expired()
+
+
 def test_reset_refuses_other_distributors(world):
     with pytest.raises(RuntimeError, match="di luar distributor demo"):
         reset_demo.reset_demo_data()

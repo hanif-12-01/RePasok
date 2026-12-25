@@ -39,6 +39,7 @@ Jalankan sebagai tugas sekali jalan dari citra `apps/api`, dengan `APP_ENV=demo`
 ```bash
 python -m app.seed_demo          # pertama kali
 python -m app.reset_demo --yes   # mengembalikan ke awal
+python -m app.reset_demo --yes --jika-kedaluwarsa   # hanya bila batas perubahannya sudah lewat
 ```
 
 Batas perubahan jadwal demo adalah pukul 23.59 pada hari data dibuat. **Jalankan reset tiap pagi dan sebelum penilaian**, kalau tidak usulan baru tidak bisa dibuat. Reset menghapus pesanan, stok, analisis, usulan, dan riwayat, termasuk pekerjaan penguji yang sedang berlangsung. Akun dan sesi tetap. Reset ditolak bila database berisi data di luar distributor demo.

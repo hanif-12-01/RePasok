@@ -4,7 +4,9 @@ name: Database demo
 
 on:
   schedule:
-    - cron: "17 16 * * *" # 00.17 WITA: batas jadwal demo habis pukul 23.59 pada hari data dibuat
+    # Tiap jam, karena jadwal GitHub bisa terlambat atau terlewat. Data hanya diganti bila batas
+    # perubahannya (23.59 WITA pada hari data dibuat) sudah lewat.
+    - cron: "17 * * * *"
   workflow_dispatch:
     inputs:
       tugas:
@@ -53,5 +55,8 @@ jobs:
           uv run --no-sync python -m app.release
           uv run --no-sync python -m app.seed_demo
       - name: Kembalikan data demo
-        if: env.MIGRATION_DATABASE_URL != '' && inputs.tugas != 'siapkan'
+        if: env.MIGRATION_DATABASE_URL != '' && inputs.tugas == 'reset'
         run: uv run --no-sync python -m app.reset_demo --yes
+      - name: Segarkan data demo bila kedaluwarsa
+        if: env.MIGRATION_DATABASE_URL != '' && github.event_name == 'schedule'
+        run: uv run --no-sync python -m app.reset_demo --yes --jika-kedaluwarsa

@@ -85,6 +85,6 @@ Lalu jalankan satu analisis dengan akun demo. Akun: `distributor`, `toko_a`, `to
 
 ## Reset data demo
 
-Alur **Database demo** menjalankan reset sendiri tiap pukul 00.17 WITA. Jadwal GitHub bisa terlambat, jadi sebelum penilaian jalankan manual (**Run workflow**, tugas **reset**). Reset menghapus pesanan, stok, analisis, usulan, dan riwayat.
+Alur **Database demo** memeriksa data tiap jam dan menggantinya hanya bila batas perubahannya (23.59 WITA) sudah lewat. Jadwal GitHub bisa terlambat, jadi sebelum penilaian jalankan manual (**Run workflow**, tugas **reset**). Reset menghapus pesanan, stok, analisis, usulan, dan riwayat.
 
 GitHub mematikan jadwal di repo publik yang tidak berubah selama 60 hari. Supabase gratis menjeda proyek yang lama tidak dipakai; bila terjadi, aktifkan lagi dari dashboard.
