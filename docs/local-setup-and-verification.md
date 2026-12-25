@@ -1,6 +1,6 @@
 # Setup Lokal dan Verifikasi — RePasok
 
-*Sebelumnya bernama **TukarGiliran**.* Repositori: `https://github.com/hanif-12-01/RePasok`.
+*Sebelumnya bernama **TukarGiliran**.* Repositori: `https://github.com/hanif-12-01/RePasok-GDGOC-IPB-softdev`.
 
 Perintah dijalankan dari akar repositori kecuali disebut lain.
 

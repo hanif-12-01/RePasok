@@ -325,7 +325,7 @@ test("V15 semua tautan punya tujuan; tidak ada panggilan API, model, atau pihak 
   const dead = await page.evaluate(() =>
     [...document.querySelectorAll("a:not(footer p a)")]
       .map((a) => a.getAttribute("href") ?? "")
-      .filter((href) => (href.startsWith("#") ? !document.getElementById(href.slice(1)) : href !== "https://github.com/hanif-12-01/RePasok")),
+      .filter((href) => (href.startsWith("#") ? !document.getElementById(href.slice(1)) : href !== "https://github.com/hanif-12-01/RePasok-GDGOC-IPB-softdev")),
   );
   expect([...new Set(dead)]).toEqual(["/login"]); // satu-satunya tautan ke dalam aplikasi
   expect((await page.request.get("/login")).status()).toBe(200);

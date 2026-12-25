@@ -17,7 +17,7 @@ export const metadata: Metadata = {
     "RePasok membantu toko dan distributor menemukan jadwal pasokan yang lebih aman. Agen mengusulkan, manusia memutuskan.",
 };
 
-const REPO_URL = "https://github.com/hanif-12-01/RePasok";
+const REPO_URL = "https://github.com/hanif-12-01/RePasok-GDGOC-IPB-softdev";
 
 /** Pembuat model 3D berlisensi CC BY 4.0; lisensinya mewajibkan nama ini tampil. Rincian: docs/landing-aset.md. */
 const MODEL_CREDITS = [
