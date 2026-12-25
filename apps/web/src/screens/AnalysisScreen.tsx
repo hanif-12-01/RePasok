@@ -12,18 +12,44 @@ import { formatDateTime, formatStore } from "@/lib/format";
 import { useAction, usePolling, useResource } from "@/lib/hooks";
 import {
   ANALYSIS_STATUS_TEXT,
+  describePlan,
+  notAllowedText,
   reasonText,
   stageLabel,
   SUPERSEDED_CODE,
   toolLabel,
   type Tone,
 } from "@/lib/labels";
-import type { AnalysisStatusPayload } from "@/lib/types";
+import type { AnalysisPlan, AnalysisStatusPayload } from "@/lib/types";
 
 function statusTone(status: AnalysisStatusPayload["status"] | undefined): Tone {
   if (status === "COMPLETED") return "ok";
   if (status === "FAILED" || status === "INCOMPLETE") return "bad";
   return status === "CLOSED" || status === "CANCELLED" ? "neutral" : "wait";
+}
+
+function AgentPlan({ plan, orderId }: { plan: AnalysisPlan; orderId: string }) {
+  const { summary, steps } = describePlan(plan, orderId);
+  return (
+    <>
+      <p>
+        <strong>{summary}</strong>
+      </p>
+      <ol>
+        {steps.map((step) => (
+          <li key={step}>{step}</li>
+        ))}
+      </ol>
+      {plan.not_allowed.map((code) => (
+        <p key={code} className="notice">
+          {notAllowedText(code)}
+        </p>
+      ))}
+      <p className="muted">
+        Instruksi hanya bisa mempersempit pilihan. Syarat kelayakan dan persetujuan tetap berlaku.
+      </p>
+    </>
+  );
 }
 
 function Analysis({ jobId }: { jobId: string }) {
@@ -67,11 +93,11 @@ function Analysis({ jobId }: { jobId: string }) {
     );
   }
 
-  function analyseAgain(orderId: string) {
+  function analyseAgain(orderId: string, instruction: string | null) {
     void again.run("again", async () => {
       const next = await apiMutate<{ job_id: string }>("POST", "/analyses", {
         order_id: orderId,
-        goal: APP_CONFIG.analysisGoal,
+        goal: instruction ?? APP_CONFIG.analysisGoal,
       });
       router.push(`/analisis/${encodeURIComponent(next.job_id)}`);
     });
@@ -149,7 +175,7 @@ function Analysis({ jobId }: { jobId: string }) {
                 <button
                   type="button"
                   className="primary"
-                  onClick={() => analyseAgain(data.order_id)}
+                  onClick={() => analyseAgain(data.order_id, data.instruction)}
                   disabled={again.busy !== null}
                 >
                   {again.busy ? "Mengirim…" : "Coba analisis lagi"}
@@ -169,6 +195,20 @@ function Analysis({ jobId }: { jobId: string }) {
               )}
             </div>
           </section>
+
+          {data.instruction && (
+            <section className="card" aria-labelledby="judul-rencana">
+              <h2 id="judul-rencana">Rencana agen</h2>
+              <p className="muted">Instruksi Anda: “{data.instruction}”</p>
+              {data.plan ? (
+                <AgentPlan plan={data.plan} orderId={data.order_id} />
+              ) : (
+                <p>
+                  {running ? "Agen sedang membaca instruksi…" : "Agen belum sempat menyusun rencana."}
+                </p>
+              )}
+            </section>
+          )}
 
           <section className="card" aria-labelledby="judul-log">
             <h2 id="judul-log">Jejak pemeriksaan</h2>

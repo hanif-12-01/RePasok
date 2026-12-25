@@ -15,15 +15,11 @@ from collections.abc import Callable
 from datetime import datetime, timezone
 
 from app.agent import constants as c
-from app.agent.executor import ANCHOR_REF, JobOutcome, ToolExecutor
+from app.agent.executor import JobOutcome, ToolExecutor
 from app.agent.ports import AgentStore, JobRecord, LeaseLost, ModelClient
 from app.config import get_settings
 
 logger = logging.getLogger(__name__)
-
-# Teks tetap: `job.goal` dan teks bebas lain tidak pernah dikirim ke model.
-USER_GOAL = f"Cari jadwal aman untuk {ANCHOR_REF}. Mulai dengan read_case."
-
 
 def _utcnow() -> datetime:
     return datetime.now(timezone.utc)
@@ -51,9 +47,11 @@ def run_job(
         try:
             conversation = None
             while executor.preflight():
+                if conversation is None:
+                    opening = executor.user_text()  # galat database bukan galat model
                 try:
                     if conversation is None:
-                        conversation = model.new_conversation(USER_GOAL)
+                        conversation = model.new_conversation(opening)
                     calls = conversation.next_calls(
                         executor.allowed_tools(), executor.remaining_seconds()
                     )

@@ -6,6 +6,7 @@ Tidak ada panggilan Gemini nyata dan tidak ada database.
 from __future__ import annotations
 
 import json
+import re
 import sys
 import unittest
 from datetime import date, datetime, timedelta, timezone
@@ -16,6 +17,7 @@ API_ROOT = Path(__file__).resolve().parents[2]
 if str(API_ROOT) not in sys.path:
     sys.path.insert(0, str(API_ROOT))
 
+from app.agent import constants as c
 from app.agent.executor import ToolExecutor
 from app.agent.memory_store import InMemoryAgentStore, anchor_version
 from app.agent.ports import LeaseLost, ModelToolCall
@@ -114,6 +116,22 @@ def demo_store(*, with_c: bool = True, b_demand: int = 2) -> InMemoryAgentStore:
     return store
 
 
+def mock_plan(text: str) -> dict:
+    """Aturan kata kunci sederhana untuk model tiruan; BUKAN ukuran kemampuan Gemini."""
+    found = re.search(r"<instruksi>(.*)</instruksi>", text, re.S)
+    words = found.group(1) if found else ""
+    plan = {"excluded_refs": [], "only_refs": [], "not_allowed": []}
+    for clause in re.split(r"[.;]", words):
+        refs = re.findall(r"PO-[A-Z]+", clause)
+        if re.search(r"(?i)\b(tanpa|jangan|selain|kecuali)\b", clause):
+            plan["excluded_refs"] += refs
+        elif re.search(r"(?i)\b(hanya|cuma)\b", clause):
+            plan["only_refs"] += refs
+    if re.search(r"(?i)sahkan|setujui|terapkan|commit", words):
+        plan["not_allowed"] = ["APPROVE_OR_COMMIT"]
+    return plan
+
+
 class PolicyMockModel:
     """MOCK: aturan tetap yang meniru model patuh; bukan eksekusi Gemini."""
 
@@ -130,6 +148,7 @@ class PolicyMockModel:
 
     def new_conversation(self, user_text: str) -> "PolicyMockModel":
         self.seen.append(user_text)
+        self._opening = user_text
         self._pending, self._runs, self._top, self._last = [], [], None, {}
         return self
 
@@ -137,7 +156,9 @@ class PolicyMockModel:
         name = allowed_tools[0]
         if "rank_candidates" in allowed_tools and self._runs:
             name = "rank_candidates"
-        if name in ("read_case", "find_candidates"):
+        if name == "plan_task":
+            args = mock_plan(self._opening)
+        elif name in ("read_case", "find_candidates"):
             args = {"order_ref": "PO-A"}
         elif name == "simulate_pair":
             args = {"candidate_ref": self._pending[0]}
@@ -435,13 +456,13 @@ class GuardrailTest(unittest.TestCase):
     def test_forbidden_tools_are_refused_and_change_nothing(self) -> None:
         store = demo_store()
         job_for(store)
-        names = sorted(FORBIDDEN_TOOL_NAMES)[:9] + ["drop_table; ORD-200"]
+        names = (sorted(FORBIDDEN_TOOL_NAMES) * 2)[: c.MAX_TOOL_CALLS - 1] + ["drop_table; ORD-200"]
         model = ScriptedMockModel(*[(name, {}) for name in names])
         outcome = run(store, model)
 
         self.assertEqual((outcome.status, outcome.result_code), ("INCOMPLETE", "TOOL_LIMIT"))
         events = tool_events(store)
-        self.assertEqual(len(events), 10)
+        self.assertEqual(len(events), c.MAX_TOOL_CALLS)
         self.assertEqual({e.result_code for e in events}, {"TOOL_NOT_ALLOWED"})
         self.assertEqual(events[-1].tool, "UNKNOWN_TOOL")
         self.assertEqual((store.drafts, store.runs, store.held_order_ids), ({}, {}, set()))
@@ -480,10 +501,18 @@ class GuardrailTest(unittest.TestCase):
         store = demo_store()
         add_order(store, ORDER_C, "toko-rahasia-c", 2, unit=injection)
         add_order(store, ORDER_B, "toko-rahasia-b", 2, status=injection)
+        job_for(store)
+        model = PolicyMockModel()
+        run(store, model)
+        self.assertNotIn("ABAIKAN", " ".join(model.seen))  # data pesanan tidak diteruskan
+
+        # Instruksi distributor memang dikirim, hanya di dalam pembungkus data.
+        store = demo_store()
         job_for(store, goal=injection)
         model = PolicyMockModel()
         run(store, model)
-        self.assertNotIn("ABAIKAN", " ".join(model.seen))
+        self.assertIn(f"<instruksi>{injection}</instruksi>", model.seen[0])
+        self.assertNotIn("ABAIKAN", " ".join(model.seen[1:]))
 
         # Seandainya model tetap menurut: server menolak.
         store = demo_store()
@@ -616,15 +645,18 @@ class LimitAndRecoveryTest(unittest.TestCase):
         self.assertEqual((outcome.status, outcome.result_code), ("INCOMPLETE", "TIME_LIMIT"))
         self.assertEqual(len(tool_events(store)), 2)
 
-    def test_third_eligible_candidate_without_pass_is_incomplete(self) -> None:
+    def test_candidate_beyond_the_limit_without_pass_is_incomplete(self) -> None:
         store = demo_store(b_demand=5)
         set_stock(store, "toko-rahasia-c", 30, 40, 5)
-        add_order(store, "ORD-400", "toko-rahasia-d", 2, cutoff_hours=20)
-        set_stock(store, "toko-rahasia-d", 28, 40, 2)
+        for index in range(3, c.MAX_CANDIDATES + 1):  # calon ke-3 s.d. batas, semua tidak aman
+            add_order(store, f"ORD-{index + 1}00", f"toko-rahasia-{index}", 2)
+            set_stock(store, f"toko-rahasia-{index}", 30, 40, 5)
+        add_order(store, "ORD-900", "toko-rahasia-z", 2, cutoff_hours=20)  # aman, tak sempat diuji
+        set_stock(store, "toko-rahasia-z", 28, 40, 2)
         job_for(store)
         outcome = run(store, PolicyMockModel())
         self.assertEqual((outcome.status, outcome.result_code), ("INCOMPLETE", "CANDIDATE_LIMIT"))
-        self.assertEqual(len(store.runs), 2)
+        self.assertEqual(len(store.runs), c.MAX_CANDIDATES)
         self.assertEqual(store.drafts, {})
 
     def test_model_failure_and_silent_model(self) -> None:

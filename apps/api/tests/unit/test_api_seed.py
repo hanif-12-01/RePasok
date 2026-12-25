@@ -62,23 +62,31 @@ def _records():
     return result
 
 
-def test_demo_pairs_pass_and_b_ranks_first():
+def test_five_candidates_and_b_ranks_first():
     records = _records()
-    results = []
-    for other in ("b", "c"):
+    results = {}
+    for other in ("b", "c", "d", "e", "f"):
         (order_a, slot_a, stock_a), (order_x, slot_x, stock_x) = records["a"], records[other]
         check = check_pair_eligibility(order_a, slot_a, order_x, slot_x, TODAY, now_utc=NOW)
         assert check.eligible, check.reason_codes
         result = simulate_pair(
             order_a, slot_a, stock_a, order_x, slot_x, stock_x, TODAY, "v0.1-draft", "v1:uji"
         )
-        assert result.swap_class == SwapClass.PASS
         assert result.baseline_scenarios[0].store_a.total_shortage == 12
-        results.append(result)
+        results[other] = result
 
-    assert [r.baseline_scenarios[0].store_b.peak_excess for r in results] == [6, 4]
-    ranked = rank_candidates(results, {o.order_id: s.cutoff_at for o, s, _ in records.values()})
-    assert [r.order_b_id for r in ranked] == ["PO-B", "PO-C"]
+    assert {key: (r.swap_class, r.reason_code) for key, r in results.items()} == {
+        "b": (SwapClass.PASS, "SAFE_IMPROVEMENT"),
+        "c": (SwapClass.PASS, "SAFE_IMPROVEMENT"),
+        "d": (SwapClass.PASS, "SAFE_IMPROVEMENT"),
+        "e": (SwapClass.FRAGILE, "SHORTAGE_IF_LATE"),
+        "f": (SwapClass.FAIL, "SHORTAGE_ON_NORMAL"),
+    }
+    assert [results[k].baseline_scenarios[0].store_b.peak_excess for k in "bcd"] == [6, 4, 2]
+    ranked = rank_candidates(
+        list(results.values()), {o.order_id: s.cutoff_at for o, s, _ in records.values()}
+    )
+    assert [r.order_b_id for r in ranked] == ["PO-B", "PO-C", "PO-D"]
 
 
 @pytest.mark.parametrize(

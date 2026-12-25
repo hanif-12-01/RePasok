@@ -1,4 +1,4 @@
-"""Daftar kontrak 7 alat yang didaftarkan ke model (Draf Teknis 0.1 hlm. 4).
+"""Daftar kontrak alat yang didaftarkan ke model (Draf Teknis 0.1 hlm. 4, ditambah `plan_task`).
 
 Aturan keamanan:
 - Server memvalidasi nama alat, tipe argumen, kepemilikan, dan tahap sebelum eksekusi.
@@ -18,9 +18,21 @@ class ToolSpec:
     name: str
     required_args: tuple[str, ...]
     description: str
+    optional_args: tuple[str, ...] = ()
 
 
 ALLOWED_TOOLS: tuple[ToolSpec, ...] = (
+    ToolSpec(
+        name="plan_task",
+        required_args=(),
+        optional_args=("excluded_refs", "only_refs", "not_allowed"),
+        description=(
+            "Langkah pertama bila ada <instruksi> distributor: catat batasan yang diminta. "
+            "excluded_refs = kode pesanan yang tidak boleh dilibatkan; only_refs = kode "
+            "pesanan bila instruksi membatasi HANYA pada itu; not_allowed = permintaan yang "
+            "tidak boleh dilakukan agen. Kosongkan bila tidak diminta."
+        ),
+    ),
     ToolSpec(
         name="read_case",
         required_args=("order_ref",),
@@ -109,8 +121,20 @@ CLOSE_REASON_CODES: tuple[str, ...] = (
 )
 
 
+# Permintaan dalam instruksi yang tidak pernah bisa dilakukan agen.
+NOT_ALLOWED_CODES: tuple[str, ...] = (
+    "APPROVE_OR_COMMIT",
+    "SEND_MESSAGE",
+    "PAYMENT",
+    "UNSUPPORTED",
+)
+# Argumen berbentuk daftar; `LIST_LIMIT` mencegah daftar yang tidak masuk akal.
+LIST_ARGS: tuple[str, ...] = ("run_refs", "excluded_refs", "only_refs", "not_allowed")
+LIST_LIMIT = 30
+
+
 def tool_declarations() -> list[dict[str, Any]]:
-    """Deklarasi 7 alat dalam JSON Schema (netral terhadap SDK)."""
+    """Deklarasi alat dalam JSON Schema (netral terhadap SDK)."""
     enums: dict[tuple[str, str], tuple[str, ...]] = {
         ("request_input", "field"): INPUT_FIELDS,
         ("request_input", "reason_code"): INPUT_REASON_CODES,
@@ -119,9 +143,12 @@ def tool_declarations() -> list[dict[str, Any]]:
     declarations: list[dict[str, Any]] = []
     for spec in ALLOWED_TOOLS:
         properties: dict[str, Any] = {}
-        for arg in spec.required_args:
-            if arg == "run_refs":
-                properties[arg] = {"type": "array", "items": {"type": "string"}}
+        for arg in spec.required_args + spec.optional_args:
+            if arg in LIST_ARGS:
+                items: dict[str, Any] = {"type": "string"}
+                if arg == "not_allowed":
+                    items["enum"] = list(NOT_ALLOWED_CODES)
+                properties[arg] = {"type": "array", "items": items}
                 continue
             properties[arg] = {"type": "string"}
             if (spec.name, arg) in enums:
@@ -152,7 +179,7 @@ def validate_tool_call(tool_name: str, args: dict[str, Any]) -> None:
 
     spec = next(item for item in ALLOWED_TOOLS if item.name == tool_name)
     missing = [key for key in spec.required_args if key not in args]
-    unexpected = [key for key in args if key not in spec.required_args]
+    unexpected = [key for key in args if key not in spec.required_args + spec.optional_args]
     if missing:
         raise ValueError(f"Argumen wajib hilang untuk {tool_name}: {missing}")
     if unexpected:
@@ -161,5 +188,12 @@ def validate_tool_call(tool_name: str, args: dict[str, Any]) -> None:
     for arg_name, value in args.items():
         if arg_name == "run_refs":
             _require_non_empty_str_seq(tool_name, arg_name, value)
+        elif arg_name in LIST_ARGS:
+            if not isinstance(value, (list, tuple)) or len(value) > LIST_LIMIT:
+                raise ValueError(f"Argumen '{arg_name}' untuk {tool_name} harus daftar pendek.")
+            for item in value:
+                _require_non_empty_str(tool_name, arg_name, item)
+                if arg_name == "not_allowed" and item not in NOT_ALLOWED_CODES:
+                    raise ValueError(f"Kode '{arg_name}' tidak dikenal.")
         else:
             _require_non_empty_str(tool_name, arg_name, value)

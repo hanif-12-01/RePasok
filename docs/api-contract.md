@@ -115,8 +115,10 @@ Yang **belum** divalidasi server: urutan transisi status label (status boleh mun
   - `replacement_job_id`: tugas terbaru untuk pesanan dan tujuan yang sama bila tugas ini digantikan atau usulannya `STALE`; selain itu `null`.
   - `model_mode`: asal keputusan yang tercatat pada peristiwa tugas (`MOCK` = model tiruan), atau `null` bila belum tercatat.
   - `pending_inputs`: hanya terisi saat `WAITING_INPUT`; tiap item `{store_id, reason_code}`.
-  - `stage` diambil dari peristiwa terakhir (`START`, `NEEDS_INPUT`, `CASE_READ`, `CANDIDATES`, `SIMULATING`, `RANKED`), atau `null`.
-  - `tools` hanya memuat 7 alat agen; nomor `seq` bisa berlompatan karena baris internal disaring.
+  - `instruction`: teks instruksi distributor, atau `null` bila `goal` bawaan (`Cari jadwal aman`, `FIND_SAFE_SWAP`).
+  - `plan`: `null` tanpa instruksi atau sebelum rencana tersimpan; selain itu `{excluded_store_ids, only_requested, only_store_ids, not_allowed}`. `only_requested` benar dengan daftar kosong berarti toko yang disebut tidak punya pesanan aktif.
+  - `stage` diambil dari peristiwa terakhir (`PLAN`, `START`, `NEEDS_INPUT`, `CASE_READ`, `CANDIDATES`, `SIMULATING`, `RANKED`), atau `null`.
+  - `tools` hanya memuat 8 alat agen; nomor `seq` bisa berlompatan karena baris internal disaring.
   - `reason_code`: `DRAFT_CREATED`, `INPUT_REQUESTED`, `BASELINE_ALREADY_SAFE`, `NO_ELIGIBLE_CANDIDATE`, `NO_SAFE_CANDIDATE`, `SUPERSEDED_BY_NEW_DATA`, `INPUT_CHANGED`, `ORDER_NOT_FOUND`, `TIME_LIMIT`, `TOOL_LIMIT`, `CANDIDATE_LIMIT`, `MODEL_UNAVAILABLE`, `MODEL_NO_TOOL_CALL`, `INTERNAL_ERROR`, `RECOVERY_EXHAUSTED`.
 - `POST /analyses/{id}/cancel` → bentuk yang sama. Tugas yang sudah selesai → `409 JOB_NOT_CANCELLABLE`; membatalkan tugas yang sudah `CANCELLED` tetap `200`.
 - Toko mendapat `403`; distributor lain mendapat `404`.

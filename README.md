@@ -44,6 +44,8 @@ Dua toko masing-masing memesan 20 unit barang yang sama. Toko A perlu barang leb
 
 **Saat data berubah.** Pasangan A–B dipilih lebih dulu karena mencegah kelebihan stok lebih banyak (6 unit, C hanya 4). Setelah Toko A setuju, Toko B memperbarui kebutuhan menjadi 5 unit/hari. Usulan A–B langsung gugur; saat dihitung ulang, B akan kekurangan 5 unit bila kirimannya terlambat sehari. Analisis ulang mengusulkan A–C, Toko A dan C menyetujui dari awal, dan Toko B tetap pada jadwalnya.
 
+Data demo memuat enam toko. Selain B dan C, Toko D juga aman tetapi manfaatnya paling kecil, Toko E berisiko kurang bila kiriman terlambat, dan Toko F kehabisan stok bila kirimannya diundur.
+
 ## Fitur Utama
 
 | Kemampuan | Yang dilakukan sistem |
@@ -70,13 +72,13 @@ Bila lebih dari satu pasangan lolos, urutannya ditentukan kode, bukan model: pen
 
 ## Batas Versi Pertama
 
-Satu distributor, tiga toko pada koridor yang sama, pertukaran dua toko, satu kiriman aktif per SKU per toko, horizon tujuh hari, dan data stok berumur paling lama 24 jam.
+Satu distributor, enam toko pada koridor yang sama, pertukaran dua toko, satu kiriman aktif per SKU per toko, horizon tujuh hari, dan data stok berumur paling lama 24 jam.
 
 Tidak termasuk: pembayaran, ERP, marketplace, optimasi rute, prediksi permintaan, banyak distributor, pertukaran berantai, dan notifikasi eksternal.
 
 ## Peran Agen dan Manusia
 
-Agen (Gemini) memilih langkah penyelidikan dari tujuh alat yang diizinkan, dengan batas dua kandidat, sepuluh panggilan alat, dan 60 detik kerja aktif. Perhitungan stok dan kelayakan dilakukan kode biasa, bukan model. Model tidak bisa menyetujui, menukar jadwal, membayar, atau mengirim pesan.
+Distributor bisa menulis instruksi (mis. "jangan libatkan Toko B"). Agen (Gemini) menyusun rencana dari instruksi itu, lalu memilih langkah penyelidikan dari delapan alat yang diizinkan, dengan batas lima kandidat, empat belas panggilan alat, dan 60 detik kerja aktif. Instruksi hanya bisa mempersempit pilihan; pemahaman instruksi belum diuji dengan Gemini. Perhitungan stok dan kelayakan dilakukan kode biasa, bukan model. Model tidak bisa menyetujui, menukar jadwal, membayar, atau mengirim pesan.
 
 ```text
 DRAFT  ->  PENDING  ->  READY  ->  COMMITTED
@@ -125,7 +127,7 @@ Next.js 16 dan TypeScript (Node.js 22) · Python 3.12, FastAPI, Pydantic 2 · Po
     │   │   ├── schemas/         # Kontrak Pydantic
     │   │   ├── services/        # Autentikasi, idempotency, alur persetujuan
     │   │   ├── domain/          # Simulasi 7 hari, kelayakan, peringkat
-    │   │   └── agent/           # Pekerja dan 7 alat agen (Gemini)
+    │   │   └── agent/           # Pekerja dan 8 alat agen (Gemini)
     │   ├── migrations/          # Alembic
     │   └── tests/               # pytest: unit dan integrasi PostgreSQL
     └── web/                     # Next.js
@@ -185,7 +187,7 @@ Semua contoh ada di [.env.example](.env.example).
 | Akun | Peran |
 | --- | --- |
 | `distributor` | Menjalankan analisis, menerbitkan, dan mengesahkan |
-| `toko_a`, `toko_b`, `toko_c` | Menyetujui atau menolak untuk tokonya |
+| `toko_a` sampai `toko_f` | Menyetujui atau menolak untuk tokonya |
 
 Sandinya adalah nilai `DEMO_PASSWORD` yang Anda isi sendiri. Akun untuk juri belum tersedia karena belum ada *deployment*.
 
@@ -204,7 +206,7 @@ Di web, distributor memulai dari `/antrean`, toko menjawab di `/usulan`, lalu di
 - [docs/architecture.md](docs/architecture.md): batas arsitektur dan hak akses `api` serta `worker`.
 - [docs/api-contract.md](docs/api-contract.md): kontrak `/api/v1`, `Idempotency-Key`, dan format kesalahan.
 - [docs/data-model.md](docs/data-model.md): entitas, versi input, dan siklus status usulan.
-- [docs/agent-and-simulation.md](docs/agent-and-simulation.md): tujuh alat agen dan konvensi simulasi.
+- [docs/agent-and-simulation.md](docs/agent-and-simulation.md): delapan alat agen, instruksi distributor, dan konvensi simulasi.
 - [docs/assumptions-and-open-questions.md](docs/assumptions-and-open-questions.md): asumsi yang masih harus divalidasi.
 - [docs/ai-usage-declaration.md](docs/ai-usage-declaration.md): catatan penggunaan AI sesuai ketentuan lomba.
 

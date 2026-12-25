@@ -15,7 +15,7 @@ from app.agent.sql_store import SqlAgentStore
 from app.config import get_settings
 from app.models.base import Base
 from app.models.entities import AgentJob, Order, Slot
-from app.seed_demo import seed_demo_data
+from app.seed_demo import DEMO_STORES, seed_demo_data
 from app.services import readiness
 from app.services.common import utc_now
 
@@ -180,7 +180,7 @@ def test_reset_restores_demo_data_and_keeps_sessions(clean_db):
 
     with Session(clean_db) as db:
         assert db.scalar(select(func.count()).select_from(AgentJob)) == 0
-        assert db.scalar(select(func.count()).select_from(Order)) == 3
+        assert db.scalar(select(func.count()).select_from(Order)) == len(DEMO_STORES)
         assert all(s.cutoff_at > utc_now() and s.revision == 1 for s in db.scalars(select(Slot)))
     assert user.get("/auth/me").status_code == 200
 
@@ -189,7 +189,7 @@ def test_reset_refuses_other_distributors(world):
     with pytest.raises(RuntimeError, match="di luar distributor demo"):
         reset_demo.reset_demo_data()
     with Session(world) as db:
-        assert db.scalar(select(func.count()).select_from(Order)) == 3
+        assert db.scalar(select(func.count()).select_from(Order)) == len(DEMO_STORES)
 
 
 def test_reset_needs_explicit_confirmation():

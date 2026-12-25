@@ -87,6 +87,14 @@ export interface ToolLogEntry {
   occurred_at: string;
 }
 
+/** Batasan yang dipahami agen dari instruksi distributor; server yang menegakkannya. */
+export interface AnalysisPlan {
+  excluded_store_ids: string[];
+  only_requested: boolean;
+  only_store_ids: string[];
+  not_allowed: string[];
+}
+
 export interface AnalysisStatusPayload {
   job_id: string;
   order_id: string;
@@ -100,6 +108,8 @@ export interface AnalysisStatusPayload {
   /** "MOCK" = model tiruan, bukan Gemini. */
   model_mode: string | null;
   pending_inputs: { store_id: string; reason_code: string }[];
+  instruction: string | null;
+  plan: AnalysisPlan | null;
 }
 
 export type ProposalState =

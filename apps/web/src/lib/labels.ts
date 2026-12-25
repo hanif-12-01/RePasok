@@ -1,4 +1,5 @@
-import type { AnalysisStatus, OrderStatus, ProposalState, Role } from "@/lib/types";
+import { formatStore } from "@/lib/format";
+import type { AnalysisPlan, AnalysisStatus, OrderStatus, ProposalState, Role } from "@/lib/types";
 
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   ALLOCATED: "Dialokasikan",
@@ -112,6 +113,7 @@ const REASON_TEXT: Record<string, string> = {
 };
 
 const STAGE_LABELS: Record<string, string> = {
+  PLAN: "Menyusun rencana",
   START: "Awal",
   NEEDS_INPUT: "Perlu data",
   CASE_READ: "Kasus sudah dibaca",
@@ -131,6 +133,7 @@ export function reasonText(code: string): string {
 }
 
 const TOOL_LABELS: Record<string, string> = {
+  plan_task: "Menyusun rencana",
   read_case: "Membaca kasus",
   request_input: "Meminta data",
   find_candidates: "Mencari kandidat",
@@ -142,6 +145,44 @@ const TOOL_LABELS: Record<string, string> = {
 
 export function toolLabel(tool: string): string {
   return TOOL_LABELS[tool] ?? tool;
+}
+
+const NOT_ALLOWED_TEXT: Record<string, string> = {
+  APPROVE_OR_COMMIT:
+    "Menyetujui atau menerapkan usulan tidak bisa dilakukan agen. Keputusan tetap di toko dan distributor.",
+  SEND_MESSAGE: "Mengirim pesan tidak bisa dilakukan agen.",
+  PAYMENT: "Pembayaran tidak bisa dilakukan agen.",
+  UNSUPPORTED: "Ada bagian instruksi yang belum bisa diikuti agen, jadi diabaikan.",
+};
+
+export function notAllowedText(code: string): string {
+  return NOT_ALLOWED_TEXT[code] ?? NOT_ALLOWED_TEXT.UNSUPPORTED;
+}
+
+/** Kalimat dan langkah disusun aplikasi dari batasan terstruktur, bukan dari teks model. */
+export function describePlan(plan: AnalysisPlan, orderId: string) {
+  const names = (ids: string[]) => ids.map(formatStore).join(", ");
+  const excluded = plan.excluded_store_ids.length ? names(plan.excluded_store_ids) : null;
+  const only = plan.only_requested ? names(plan.only_store_ids) : null;
+
+  let summary = `Mencari jadwal aman untuk pesanan ${orderId}`;
+  if (only) summary += ` hanya bersama ${only}`;
+  if (excluded) summary += ` tanpa melibatkan ${excluded}`;
+  if (only === "") summary += ", tetapi toko yang Anda sebut tidak punya pesanan aktif";
+
+  let search = "Mencari calon pasangan";
+  if (only) search += ` di antara ${only}`;
+  else if (excluded) search += ` selain ${excluded}`;
+
+  return {
+    summary: `${summary}.`,
+    steps: [
+      `Membaca kondisi pesanan ${orderId}`,
+      search,
+      "Menghitung setiap calon",
+      "Membuat draf untuk yang terbaik, bila ada yang aman",
+    ],
+  };
 }
 
 export type Tone = "neutral" | "wait" | "ok" | "bad";

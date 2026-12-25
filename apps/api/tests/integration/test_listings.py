@@ -25,6 +25,9 @@ def test_slots_list_with_order_ids(login):
         "slot-a-demo": "PO-A",
         "slot-b-demo": "PO-B",
         "slot-c-demo": "PO-C",
+        "slot-d-demo": "PO-D",
+        "slot-e-demo": "PO-E",
+        "slot-f-demo": "PO-F",
         created["id"]: None,
     }
     assert items[-1] == {**created, "order_id": None}
@@ -35,7 +38,7 @@ def test_slots_list_with_order_ids(login):
 def test_stores_list(login):
     owner, other = login("distributor"), login("distributor_lain")
     assert owner.get("/stores").json() == {
-        "items": [{"store_id": "store-a"}, {"store_id": "store-b"}, {"store_id": "store-c"}]
+        "items": [{"store_id": f"store-{key}"} for key in "abcdef"]
     }
     assert other.get("/stores").json() == {"items": []}
     assert login("toko_a").get("/stores").status_code == 403

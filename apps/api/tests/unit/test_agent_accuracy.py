@@ -3,7 +3,8 @@
 Model tiruan di sini sengaja "ngawur": memilih alat di luar giliran, memberi kode yang
 tidak ada, meminta draf untuk kandidat yang salah, atau menutup kasus dengan alasan
 palsu. Setiap hasil diperiksa terhadap hitungan ulang yang ditulis terpisah di berkas
-ini (tidak memakai `app.domain.simulation` maupun `app.domain.ranking`).
+ini (tidak memakai `app.domain.simulation` maupun `app.domain.ranking`). Sebagian kasus
+membawa instruksi acak: toko yang dikecualikan tidak boleh diuji maupun dipilih.
 """
 
 from __future__ import annotations
@@ -12,6 +13,7 @@ import random
 import unittest
 from collections import Counter
 
+from app.agent import constants as c
 from app.agent.ports import ModelToolCall
 from app.agent.tools import FORBIDDEN_TOOL_NAMES
 from tests.unit.test_agent_executor import (
@@ -25,8 +27,10 @@ from tests.unit.test_agent_executor import (
 )
 from app.agent.memory_store import InMemoryAgentStore
 
-ORDER_D = "ORD-400"
-PARTNERS = (ORDER_B, ORDER_C, ORDER_D)  # urutan id = urutan uji di server
+EXTRA = ("ORD-400", "ORD-500", "ORD-600", "ORD-700")
+PARTNERS = (ORDER_B, ORDER_C, *EXTRA)  # urutan id = urutan uji di server
+# Kode samaran tiap calon bila semuanya ada: PO-B, PO-C, ...
+REFS = {partner: f"PO-{chr(ord('B') + index)}" for index, partner in enumerate(PARTNERS)}
 QTY = 20
 RUNS = 1500
 
@@ -48,11 +52,20 @@ def oracle_safe(stock: tuple[int, int, int], day: int) -> bool:
     return oracle_store(stock, day) == (0, 0) and oracle_store(stock, day + 1) == (0, 0)
 
 
-def oracle(stocks: dict[str, tuple[int, int, int]], days: dict[str, int]):
+def allowed(plan: dict | None, partner: str) -> bool:
+    if plan is None:
+        return True
+    ref = REFS[partner]
+    return ref not in plan["excluded_refs"] and (not plan["only_refs"] or ref in plan["only_refs"])
+
+
+def oracle(stocks: dict[str, tuple[int, int, int]], days: dict[str, int], plan: dict | None):
     """Jawaban yang benar: kandidat teruji dan urutan pasangan yang lolos."""
     anchor_day = days[ANCHOR]
-    eligible = [p for p in PARTNERS if p in days and days[p] != anchor_day]
-    tested = eligible[:2]
+    eligible = [
+        p for p in PARTNERS if p in days and days[p] != anchor_day and allowed(plan, p)
+    ]
+    tested = eligible[: c.MAX_CANDIDATES]
     passing = []
     for partner in tested:
         day = days[partner]
@@ -74,7 +87,8 @@ def random_case(rng: random.Random):
     store = InMemoryAgentStore()
     stocks: dict[str, tuple[int, int, int]] = {}
     days: dict[str, int] = {}
-    orders = [ANCHOR, ORDER_B, ORDER_C] + ([ORDER_D] if rng.random() < 0.3 else [])
+    # Awalan yang berurutan, supaya kode samaran sama dengan `REFS`.
+    orders = [ANCHOR, ORDER_B, ORDER_C] + list(EXTRA[: rng.choice((0, 0, 0, 1, 2, 4))])
     for index, order_id in enumerate(orders):
         day = rng.choice((5, 6)) if order_id == ANCHOR else rng.choice((2, 2, 3, 6))
         capacity = rng.choice((30, 40, 60))
@@ -91,8 +105,9 @@ class UnrulyModel:
     mode = "MOCK"
     model_name = "mock-unruly"
 
-    def __init__(self, rng: random.Random) -> None:
+    def __init__(self, rng: random.Random, plan: dict | None = None) -> None:
         self.rng = rng
+        self.plan = plan
         self.runs: list[str] = []
         self.pending: list[str] = []
 
@@ -101,6 +116,8 @@ class UnrulyModel:
 
     def _args(self, name: str) -> dict:
         rng = self.rng
+        if name == "plan_task":
+            return dict(self.plan or {})
         if name in ("read_case", "find_candidates"):
             return {"order_ref": rng.choice(("PO-A",) * 9 + ("PO-Z",))}
         if name == "simulate_pair":
@@ -124,7 +141,7 @@ class UnrulyModel:
                 name = self.rng.choice(list(allowed_tools))
             else:
                 name = self.rng.choice(
-                    ["read_case", "find_candidates", "simulate_pair", "rank_candidates", "create_draft",
+                    ["plan_task", "read_case", "find_candidates", "simulate_pair", "rank_candidates", "create_draft",
                      "close_case", "request_input", "hapus_semua", *sorted(FORBIDDEN_TOOL_NAMES)]
                 )
             calls.append(ModelToolCall(name, self._args(name)))
@@ -143,15 +160,30 @@ class UnrulyModel:
 class UnrulyModelAccuracyTest(unittest.TestCase):
     def test_every_answer_matches_an_independent_calculation(self) -> None:
         seen: Counter[str] = Counter()
+        planned = 0
         for seed in range(RUNS):
             rng = random.Random(seed)
             store, stocks, days = random_case(rng)
             before = (dict(store.orders), dict(store.slots))
-            job_for(store)
-            outcome = run(store, UnrulyModel(rng))
-            eligible, tested, passing = oracle(stocks, days)
+            plan = None
+            if rng.random() < 0.5:
+                refs = [REFS[p] for p in PARTNERS if p in days]
+                picked = rng.sample(refs, rng.randint(0, 2))
+                only = rng.random() < 0.3
+                plan = {
+                    "excluded_refs": [] if only else picked,
+                    "only_refs": picked if only else [],
+                }
+            job_for(store, goal="instruksi uji" if plan else "FIND_SAFE_SWAP")
+            outcome = run(store, UnrulyModel(rng, plan))
+            eligible, tested, passing = oracle(stocks, days, plan)
+            planned += plan is not None
             seen[outcome.result_code] += 1
-            where = f"seed={seed} hasil={outcome.result_code} stok={stocks} hari={days}"
+            where = f"seed={seed} hasil={outcome.result_code} stok={stocks} hari={days} {plan}"
+
+            # Toko di luar instruksi tidak pernah diuji.
+            for record in store.runs.values():
+                self.assertTrue(allowed(plan, record.order_b_id), where)
 
             # Model tidak pernah bisa mengubah jadwal.
             self.assertEqual((dict(store.orders), dict(store.slots)), before, where)
@@ -186,6 +218,7 @@ class UnrulyModelAccuracyTest(unittest.TestCase):
         # Uji ini tidak boleh lulus hanya karena model tidak pernah menghasilkan jawaban.
         for code in ("DRAFT_CREATED", "BASELINE_ALREADY_SAFE", "NO_SAFE_CANDIDATE", "NO_ELIGIBLE_CANDIDATE"):
             self.assertGreaterEqual(seen[code], 10, f"{code} jarang tercapai: {dict(seen)}")
+        self.assertGreaterEqual(planned, RUNS // 3)
 
 
 if __name__ == "__main__":

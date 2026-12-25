@@ -35,13 +35,13 @@ from app.models.entities import (
     Slot,
     StockHead,
 )
+from app.seed_demo import DEMO_STORES
 from app.services.analysis_jobs import enqueue_analysis
 from tests.unit.test_agent_executor import (
     FIND,
     RANK,
     READ,
     SIM_AB,
-    SIM_AC,
     PolicyMockModel,
     ScriptedMockModel,
 )
@@ -119,8 +119,10 @@ def _executor(store, job, now=_now) -> ToolExecutor:
 
 def _ranked_executor(store) -> ToolExecutor:
     executor = _executor(store, store.claim_job(_now(), 90, 1))
-    for name, args in (READ, FIND, SIM_AB, SIM_AC, RANK):
-        assert "error" not in executor.execute(name, args)
+    assert "error" not in executor.execute(*READ)
+    for ref in executor.execute(*FIND)["candidates"]:
+        assert "error" not in executor.execute("simulate_pair", {"candidate_ref": ref})
+    assert "error" not in executor.execute(*RANK)
     return executor
 
 
@@ -212,13 +214,18 @@ def test_demo_story_through_api_and_worker(store, world, login):
     assert [t["tool"] for t in status["tools"]] == [
         "read_case",
         "find_candidates",
-        "simulate_pair",
-        "simulate_pair",
+        *["simulate_pair"] * 5,
         "rank_candidates",
         "create_draft",
     ]
     runs = _all(world, SimulationRun, job_id=job_id)
-    assert {r.swap_class for r in runs} == {"PASS"}
+    assert {r.pair_ids["order_ids"][1]: r.swap_class for r in runs} == {
+        "PO-B": "PASS",
+        "PO-C": "PASS",
+        "PO-D": "PASS",
+        "PO-E": "FRAGILE",
+        "PO-F": "FAIL",
+    }
     assert len(runs[0].metrics["proposed"]) == 4 and runs[0].metrics["base_date"]
     assert set(runs[0].snapshot_ids) == set(runs[0].pair_ids["order_ids"])
     events = _all(world, AgentEvent, job_id=job_id)
@@ -240,7 +247,13 @@ def test_demo_story_through_api_and_worker(store, world, login):
         r.pair_ids["order_ids"][1]: r.swap_class
         for r in _all(world, SimulationRun, job_id=new_job_id)
     }
-    assert classes == {"PO-B": "FRAGILE", "PO-C": "PASS"}
+    assert classes == {
+        "PO-B": "FRAGILE",
+        "PO-C": "PASS",
+        "PO-D": "PASS",
+        "PO-E": "FRAGILE",
+        "PO-F": "FAIL",
+    }
     assert {o.id: o.slot_id for o in _all(world, Order)} == before
     assert _work(store) is None
 
@@ -382,8 +395,8 @@ def test_lease_recovery_once_with_fencing(store, world):
     assert outcome.status == "COMPLETED"
     events = sorted(_all(world, AgentEvent, job_id=job_id), key=lambda e: e.seq)
     assert [e.seq for e in events] == list(range(1, len(events) + 1))
-    # read_case percobaan pertama ikut terhitung: 1 + 6 panggilan.
-    assert len([e for e in events if e.tool not in ("worker", "model_call")]) == 7
+    # read_case percobaan pertama ikut terhitung: 1 + 9 panggilan (lima simulasi).
+    assert len([e for e in events if e.tool not in ("worker", "model_call")]) == 10
 
 
 def test_recovery_is_exhausted_after_one_retry(store, world):
@@ -489,7 +502,7 @@ def test_stock_change_committing_during_draft_write_is_detected(store, world):
     assert _all(world, Proposal) == []
     assert _job(world, job_id).status == "RUNNING"
     assert executor.execute(*SIM_AB)["swap_class"] == "FRAGILE"
-    assert len(_all(world, StockHead)) == 3
+    assert len(_all(world, StockHead)) == len(DEMO_STORES)
 
 
 def test_event_and_run_writes_are_fenced(store, world):

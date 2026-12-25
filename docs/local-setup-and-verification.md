@@ -22,14 +22,16 @@ Perintah dijalankan dari akar repositori kecuali disebut lain.
 
 ## Status Verifikasi (25 Desember 2026)
 
+Setelah instruksi distributor dan enam toko ditambahkan, yang dijalankan ulang hanya `pytest`, `tsc`, dan uji layar mode `UJI_ON_DEMAND=1`. Baris lain adalah hasil sebelumnya.
+
 | Pemeriksaan | Hasil |
 | --- | --- |
-| `pytest` dengan PostgreSQL 17 (`TEST_DATABASE_URL`) | **232 lulus, 0 dilewati** (107 unit, 125 integrasi) |
+| `pytest` dengan PostgreSQL 17 (`TEST_DATABASE_URL`) | **245 lulus, 0 dilewati** (119 unit, 126 integrasi) |
 | `docker compose build` untuk `api`, `worker`, dan `web` (tahap `dev`) | Berhasil |
 | `scripts/uji-operasional.sh`: alur tiga akun di Edge, API dan PostgreSQL nyata, `api` memakai role `repasok_api`, model tiruan | 8 lulus |
 | `UJI_IMAGE=1 scripts/uji-operasional.sh`: alur yang sama di atas citra server, lewat `app.release`; proses bukan root, tanpa alat uji, reset demo berjalan | 8 lulus |
 | Stack Compose lama: `/api/v1/ready` sebelum dan sesudah `alembic upgrade head` (0002 → 0004) | 503 `not_ready`, lalu 200 `degraded` (pekerja tidak dijalankan); `/login` web menjawab 200 |
-| `UJI_ON_DEMAND=1 scripts/uji-operasional.sh`: alur yang sama tanpa proses pekerja, `api` menjalankan agen (model tiruan) saat diminta | 8 lulus |
+| `UJI_ON_DEMAND=1 scripts/uji-operasional.sh`: alur yang sama tanpa proses pekerja, `api` menjalankan agen (model tiruan) saat diminta | 9 lulus (termasuk instruksi distributor) |
 | Tiruan Supabase sekali pakai: `app.release` dua kali, `seed_demo`, dan `reset_demo` dengan pemilik bukan superuser; hak `anon`/`authenticated`/`service_role` atas tabel 0; login dan satu analisis lewat PgBouncer 1.26.1 mode transaksi | Berhasil |
 | Tes landing (Playwright, Edge, build produksi) | 37 lulus |
 | Uji HTTP singkat ke `api` di Docker (login, daftar data, antre analisis, CSRF, peran) | Sesuai harapan (24 Desember) |
@@ -79,7 +81,7 @@ docker compose up -d api worker web
 
 ### 3. Data demo
 
-Seed membuat akun `distributor`, `toko_a`, `toko_b`, `toko_c` (sandi dari `DEMO_PASSWORD`), tiga toko, tiga slot, tiga pesanan `ALLOCATED` yang sudah `opt_in`, dan stok sintetis. Seed ditolak bila `ALLOW_DEMO_SEED` bukan `true` atau `APP_ENV` bukan `local`/`demo`.
+Seed membuat akun `distributor` dan `toko_a` sampai `toko_f` (sandi dari `DEMO_PASSWORD`), enam toko, enam slot, enam pesanan `ALLOCATED` yang sudah `opt_in`, dan stok sintetis. Seed ditolak bila `ALLOW_DEMO_SEED` bukan `true` atau `APP_ENV` bukan `local`/`demo`.
 
 **Data demo cepat kedaluwarsa dan seed ulang tidak menggesernya:**
 

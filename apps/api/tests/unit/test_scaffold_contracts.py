@@ -33,6 +33,7 @@ from app.services.idempotency import hash_request_payload
 class ScaffoldContractsTest(unittest.TestCase):
     def test_allowed_tools_match_draft_and_exclude_forbidden_actions(self) -> None:
         expected = {
+            "plan_task",
             "read_case",
             "request_input",
             "find_candidates",
@@ -61,10 +62,22 @@ class ScaffoldContractsTest(unittest.TestCase):
             validate_tool_call("rank_candidates", {"run_refs": ["sim_1", ""]})
         validate_tool_call("simulate_pair", {"candidate_ref": "pair_AB"})
         validate_tool_call("rank_candidates", {"run_refs": ["sim_1", "sim_2"]})
+        # plan_task: semua argumen boleh kosong atau tidak ada, tetapi bentuknya tetap dijaga.
+        validate_tool_call("plan_task", {})
+        validate_tool_call("plan_task", {"excluded_refs": [], "not_allowed": ["PAYMENT"]})
+        for bad in (
+            {"excluded_refs": "PO-B"},
+            {"only_refs": [""]},
+            {"excluded_refs": ["PO-B"] * 31},
+            {"not_allowed": ["SETUJUI"]},
+            {"catatan": "bebas"},
+        ):
+            with self.assertRaises(ValueError):
+                validate_tool_call("plan_task", bad)
 
     def test_agent_and_simulation_constants_match_draft(self) -> None:
-        self.assertEqual(MAX_CANDIDATES, 2)
-        self.assertEqual(MAX_TOOL_CALLS, 10)
+        self.assertEqual(MAX_CANDIDATES, 5)  # Draf Teknis: 2
+        self.assertEqual(MAX_TOOL_CALLS, 14)  # Draf Teknis: 10
         self.assertEqual(MAX_ACTIVE_SECONDS, 60)
         self.assertEqual(WORKER_LEASE_SECONDS, 90)
         self.assertEqual(MAX_RECOVERY_ATTEMPTS, 1)

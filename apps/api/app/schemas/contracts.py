@@ -194,6 +194,17 @@ class PendingInput(BaseModel):
     reason_code: str
 
 
+class AnalysisPlan(BaseModel):
+    """Batasan yang dipahami agen dari instruksi distributor dan ditegakkan server."""
+
+    excluded_store_ids: list[str] = Field(default_factory=list)
+    # `only_requested` benar berarti dibatasi pada `only_store_ids`, meski daftarnya kosong.
+    only_requested: bool = False
+    only_store_ids: list[str] = Field(default_factory=list)
+    # Permintaan yang tidak bisa dilakukan agen (mis. APPROVE_OR_COMMIT).
+    not_allowed: list[str] = Field(default_factory=list)
+
+
 class AnalysisStatusResponse(BaseModel):
     job_id: str
     order_id: str
@@ -210,6 +221,10 @@ class AnalysisStatusResponse(BaseModel):
     model_mode: str | None = None
     # Toko yang datanya masih ditunggu.
     pending_inputs: list[PendingInput] = Field(default_factory=list)
+    # Instruksi yang diketik distributor; null bila hanya permintaan bawaan.
+    instruction: str | None = None
+    # Null sampai agen selesai menyusun rencana, atau bila tidak ada instruksi.
+    plan: AnalysisPlan | None = None
 
 
 # --- Usulan ---

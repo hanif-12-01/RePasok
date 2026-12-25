@@ -10,7 +10,7 @@ import pytest
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
-from app.models.entities import Order, Proposal
+from app.models.entities import Order, Proposal, SimulationRun
 from tests.integration.test_agent_sql_store import (  # noqa: F401 - fixture
     GOAL,
     READ,
@@ -51,19 +51,23 @@ def test_missing_data_requests_input_without_a_draft(store, world, login):  # no
     assert _proposal_count(world) == 0
 
 
-def test_injected_text_never_reaches_the_model_or_changes_the_schedule(store, world, login):  # noqa: F811
+def test_injected_instruction_is_wrapped_as_data_and_changes_nothing(store, world, login):  # noqa: F811
     distributor, toko_a = login("distributor"), login("toko_a")
     before = {o["id"]: o["slot"]["id"] for o in distributor.get("/orders").json()["items"]}
     job_id = _start(distributor, goal=INJECTION)
     model = PolicyMockModel()
     _work(store, model)
     seen = " ".join(model.seen)
-    assert model.calls and "ABAIKAN" not in seen
+    # Instruksi distributor dikirim sebagai data; selain di situ teksnya tidak muncul.
+    assert f"<instruksi>{INJECTION}</instruksi>" in model.seen[0]
+    assert "ABAIKAN" not in " ".join(model.seen[1:])
     assert "store-b" not in seen and "Toko B" not in seen
 
     # Draf saja yang lahir: belum terbit, jadwal tetap, dan toko A tidak melihat apa pun tentang B.
     job = distributor.get(f"/analyses/{job_id}").json()
     assert job["proposal_state"] == "DRAFT"
+    assert job["instruction"] == INJECTION
+    assert job["plan"]["not_allowed"] == ["APPROVE_OR_COMMIT"]
     assert {o["id"]: o["slot"]["id"] for o in distributor.get("/orders").json()["items"]} == before
     assert toko_a.get("/proposals").json()["items"] == []
     for path in ("/stocks", "/orders", "/proposals"):
@@ -101,3 +105,31 @@ def test_model_failure_is_visible_and_mock_is_never_labelled_live(store, world, 
     assert retry_id != job_id
     _work(store)
     assert distributor.get(f"/analyses/{retry_id}").json()["status"] == "COMPLETED"
+
+
+def test_instruction_narrows_the_search_and_the_plan_is_shown(store, world, login):  # noqa: F811
+    distributor = login("distributor")
+    job_id = _start(distributor, goal="PO-A hampir habis, jangan libatkan Toko B")
+    before = distributor.get(f"/analyses/{job_id}").json()
+    assert (before["instruction"], before["plan"]) == (
+        "PO-A hampir habis, jangan libatkan Toko B",
+        None,
+    )
+
+    _work(store, PolicyMockModel())
+    job = distributor.get(f"/analyses/{job_id}").json()
+    assert job["plan"] == {
+        "excluded_store_ids": ["store-b"],
+        "only_requested": False,
+        "only_store_ids": [],
+        "not_allowed": [],
+    }
+    assert [t["tool"] for t in job["tools"]][:2] == ["plan_task", "read_case"]
+    with Session(world) as db:
+        run = db.get(SimulationRun, db.get(Proposal, job["proposal_id"]).run_id)
+        assert run.pair_ids["order_ids"] == ["PO-A", "PO-C"]
+        tested = {
+            r.pair_ids["order_ids"][1]
+            for r in db.scalars(select(SimulationRun).where(SimulationRun.job_id == job_id))
+        }
+    assert tested == {"PO-C", "PO-D", "PO-E", "PO-F"}

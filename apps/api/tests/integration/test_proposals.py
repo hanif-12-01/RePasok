@@ -20,6 +20,7 @@ from app.models.entities import (
     SimulationRun,
     Slot,
 )
+from app.seed_demo import DEMO_STORES
 from app.services.common import utc_now
 from tests.integration.test_agent_sql_store import (  # noqa: F401 - fixture pekerja
     _enqueue,
@@ -31,8 +32,8 @@ from tests.integration.test_agent_sql_store import (  # noqa: F401 - fixture pek
 
 pytestmark = pytest.mark.integration
 
-ORIGINAL_SLOTS = {"PO-A": "slot-a-demo", "PO-B": "slot-b-demo", "PO-C": "slot-c-demo"}
-SWAPPED_AB = {"PO-A": "slot-b-demo", "PO-B": "slot-a-demo", "PO-C": "slot-c-demo"}
+ORIGINAL_SLOTS = {f"PO-{s.key.upper()}": f"slot-{s.key}-demo" for s in DEMO_STORES}
+SWAPPED_AB = {**ORIGINAL_SLOTS, "PO-A": "slot-b-demo", "PO-B": "slot-a-demo"}
 
 
 @pytest.fixture

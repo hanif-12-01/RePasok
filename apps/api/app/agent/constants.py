@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 # Batas penghentian per kasus analisis
-MAX_CANDIDATES = 2
-MAX_TOOL_CALLS = 10
+# Dinaikkan dari 2/10 (Draf Teknis) agar lima calon pasangan bisa diuji (6 toko demo).
+MAX_CANDIDATES = 5
+MAX_TOOL_CALLS = 14
 MAX_ACTIVE_SECONDS = 60  # Tidak termasuk waktu tunggu manusia (WAITING_INPUT).
 
 # Batas sewa dan pemulihan antrean PostgreSQL
@@ -25,3 +26,6 @@ JOB_STATUS_CLOSED = "CLOSED"
 JOB_STATUS_INCOMPLETE = "INCOMPLETE"
 JOB_STATUS_CANCELLED = "CANCELLED"
 JOB_STATUS_FAILED = "FAILED"
+
+# Nilai `goal` tanpa instruksi: agen langsung membaca kasus, tanpa langkah rencana.
+DEFAULT_GOALS = ("Cari jadwal aman", "FIND_SAFE_SWAP")

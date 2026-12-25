@@ -11,7 +11,7 @@ flowchart LR
   Web["Next.js (apps/web)"] <-->|"HTTP /api/v1 (Cookie HttpOnly + CSRF)"| API["FastAPI (apps/api)"]
   API <-->|"DATABASE_URL (transaksi pengesahan)"| DB[("PostgreSQL 17")]
   DB <-->|"WORKER_DATABASE_URL (least-privilege)"| Worker["Pekerja Python (app/agent)"]
-  Worker <-->|"Eksekusi fungsi manual (7 alat)"| Gemini["Gemini API (GEMINI_MODEL)"]
+  Worker <-->|"Eksekusi fungsi manual (8 alat)"| Gemini["Gemini API (GEMINI_MODEL)"]
   Worker <-->|"Fungsi Python murni"| Domain["Mesin Simulasi (app/domain)"]
   API <-->|"Validasi ulang saat commit"| Domain
 ```

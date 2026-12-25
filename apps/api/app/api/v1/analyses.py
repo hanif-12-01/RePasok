@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, Request
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.agent.constants import DEFAULT_GOALS
 from app.agent.tools import ALLOWED_TOOL_NAMES
 from app.api.deps import distributor_read, distributor_write, require_idempotency_key
 from app.api.errors import ApiError, new_trace_id, not_found, rate_limited
@@ -19,6 +20,7 @@ from app.models.entities import AgentEvent, AgentJob, InputRequest, Order, Propo
 from app.schemas.contracts import (
     AnalysisCreateRequest,
     AnalysisCreateResponse,
+    AnalysisPlan,
     AnalysisStatusResponse,
     PendingInput,
     ToolEvent,
@@ -77,7 +79,7 @@ def _status(db: Session, job: AgentJob) -> AnalysisStatusResponse:
         job_id=job.id,
         order_id=job.order_id,
         status=job.status,
-        # Tahap diambil dari peristiwa terakhir; daftar alat hanya memuat 7 alat agen
+        # Tahap diambil dari peristiwa terakhir; daftar alat hanya memuat alat agen
         # (baris internal `worker`/`model_call` tidak ditampilkan).
         stage=events[-1].stage if events else None,
         tools=[
@@ -106,6 +108,15 @@ def _status(db: Session, job: AgentJob) -> AnalysisStatusResponse:
             )
             if job.status == "WAITING_INPUT"
         ],
+        instruction=None if job.goal in DEFAULT_GOALS else job.goal,
+        plan=next(
+            (
+                AnalysisPlan.model_validate(event.payload_redacted)
+                for event in reversed(events)
+                if event.tool == "plan_task" and event.result_code == "OK"
+            ),
+            None,
+        ),
     )
 
 

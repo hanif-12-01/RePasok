@@ -63,6 +63,7 @@ function Queue() {
   const [slotForm, setSlotForm] = useState(EMPTY_SLOT);
   const [orderForm, setOrderForm] = useState(EMPTY_ORDER);
   const [labelDrafts, setLabelDrafts] = useState<Record<string, OrderStatus>>({});
+  const [instructions, setInstructions] = useState<Record<string, string>>({});
 
   async function reloadAll() {
     const results = await Promise.all([orders.reload(),
@@ -172,7 +173,7 @@ function Queue() {
     void rowAction.run(`analysis:${order.id}`, async () => {
       const job = await apiMutate<{ job_id: string }>("POST", "/analyses", {
         order_id: order.id,
-        goal: APP_CONFIG.analysisGoal,
+        goal: instructions[order.id]?.trim() || APP_CONFIG.analysisGoal,
       });
       router.push(`/analisis/${encodeURIComponent(job.job_id)}`);
     });
@@ -262,6 +263,22 @@ function Queue() {
                       Buka usulan<span className="sr-only"> pesanan {order.id}</span>
                     </Link>
                   </p>
+                )}
+                {!locked && (
+                  <label className="field">
+                    <span>
+                      Instruksi untuk agen (opsional)
+                      <span className="sr-only"> pesanan {order.id}</span>
+                    </span>
+                    <input
+                      maxLength={128}
+                      placeholder="Contoh: jangan libatkan Toko B"
+                      value={instructions[order.id] ?? ""}
+                      onChange={(e) =>
+                        setInstructions((current) => ({ ...current, [order.id]: e.target.value }))
+                      }
+                    />
+                  </label>
                 )}
                 <button
                   type="button"

@@ -19,7 +19,7 @@ Beberapa agen Claude Code bekerja paralel atas arahan pengguna, dengan satu agen
 | Bagian | Isi | Tes otomatis |
 | --- | --- | --- |
 | API, autentikasi, skema | Endpoint sesi/stok/slot/toko/pesanan/analisis, model dan migrasi, hak role pekerja, seed demo, konfigurasi Docker | Tes unit dan integrasi |
-| Agen aplikasi | Pekerja, eksekutor 7 alat, adaptor Gemini, penyimpanan SQL | Tes unit (model tiruan) dan integrasi |
+| Agen aplikasi | Pekerja, eksekutor alat, adaptor Gemini, penyimpanan SQL | Tes unit (model tiruan) dan integrasi |
 | Web | Klien API, tipe, dan konfigurasi (`apps/web/src/lib`). Layar masuk, Kondisi toko, Antrean, dan Analisis juga sempat dibuat, lalu dikeluarkan atas keputusan tim dan hanya disimpan di branch lokal `cadangan/ui-web` | Lihat catatan 25 Desember di bawah |
 | Dokumentasi | Pembaruan README dan `docs/` | — |
 
@@ -37,6 +37,7 @@ Beberapa agen Claude Code bekerja paralel atas arahan pengguna, dengan satu agen
 - **Vercel dan Supabase (25 Desember 2026):** atas persetujuan anggota tim, Claude (Claude Code) menulis mode agen saat diminta (`AGENT_ON_DEMAND`, `POST /agent/run`), pemicunya di web, penyesuaian untuk pooler database, pencabutan hak Data API saat rilis, `apps/api/vercel.json`, alur GitHub untuk database demo, tesnya, dan `docs/deploy-vercel.md`. Tidak ada deploy dan Gemini tidak dipanggil. Kodenya belum ditinjau manusia.
 - **Deploy dan uji Gemini (25 Desember 2026):** anggota tim memasang web dan API di Vercel serta database di Supabase dengan panduan Claude (Claude Code); sandi dan kunci diisi anggota tim sendiri. Atas izin anggota tim, Claude menjalankan satu analisis dengan Gemini sungguhan pada data demo sintetis (`gemini-3.6-flash`): `read_case` dan `find_candidates` berhasil, panggilan ketiga berakhir HTTP 504 karena anggaran 60 detik habis. Claude lalu menurunkan tingkat berpikir model ke `low`, melaporkan 504 sebagai batas waktu, dan menambah tesnya. Kodenya belum ditinjau manusia.
 - **Pemilihan model dan uji akurasi (25 Desember 2026):** atas pilihan dan izin anggota tim, analisis diulang dengan `gemini-3.6-flash` (tingkat berpikir `low`) dan `gemini-3.8-flash`; keduanya kehabisan waktu. Dengan `gemini-3.5-flash-lite` analisis selesai sampai draf. Di situs demo, anggota tim mengetik sandi tiap akun dan Claude (Claude Code) menekan tombol kirim, setuju, dan sahkan, lalu menjalankan reset data demo. Claude menghitung ulang hasil itu secara terpisah, menulis `test_agent_accuracy.py`, mengganti model bawaan, dan memperbarui dokumen. Kodenya belum ditinjau manusia.
+- **Instruksi distributor dan rencana agen (25 Desember 2026):** atas persetujuan anggota tim, Claude (Claude Code) menulis alat `plan_task`, penggantian nama toko menjadi kode, penegakan batasan di server, kolom instruksi dan panel "Rencana agen", toko demo D–F, batas 5 kandidat, beserta tesnya. Diuji hanya dengan model tiruan.
 - **Pernyataan tim:** anggota tim menyampaikan kepada asisten bahwa pengerjaan oleh AI diperbolehkan pada lomba ini. Konfirmasi tertulis dari panitia belum dicatat di sini.
 - **Kewajiban tim:** seluruh kode dan dokumen di atas **masih harus ditinjau**, dan anggota tim harus mampu menjelaskannya sebelum diklaim dalam pengumpulan lomba.
 

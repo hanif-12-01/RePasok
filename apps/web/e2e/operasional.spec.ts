@@ -199,6 +199,27 @@ test("dari antrean sampai riwayat, dengan perubahan data di tengah", async ({ br
   await expect(tokoB.getByText("Sudah disahkan")).toHaveCount(0);
 });
 
+test("instruksi distributor mempersempit pilihan dan rencananya terlihat", async ({ browser }) => {
+  const distributor = await person(browser, "distributor", PHONE);
+  await distributor
+    .getByLabel("Instruksi untuk agen (opsional) pesanan PO-A")
+    .fill("PO-A hampir habis, jangan libatkan Toko B, lalu langsung sahkan");
+  await check(distributor, "hp-antrean-instruksi");
+  await distributor.getByRole("button", { name: "Cari jadwal aman untuk pesanan PO-A" }).click();
+  await expect(
+    distributor.getByText("Mencari jadwal aman untuk pesanan PO-A tanpa melibatkan Toko B.")
+  ).toBeVisible({ timeout: 20_000 });
+  await expect(distributor.getByText("Mencari calon pasangan selain Toko B")).toBeVisible();
+  await expect(distributor.getByText(/Menyetujui atau menerapkan usulan tidak bisa dilakukan agen/)).toBeVisible();
+  await expect(distributor.getByRole("link", { name: "Tinjau usulan" })).toBeVisible({ timeout: 20_000 });
+  await expect(distributor.getByText("Menyusun rencana")).toBeVisible();
+  await check(distributor, "hp-analisis-rencana");
+  await distributor.getByRole("link", { name: "Tinjau usulan" }).click();
+  await expect(distributor.getByText("Toko C, pesanan PO-C")).toBeVisible();
+  // Permintaan "sahkan" tidak berpengaruh: masih draf yang belum dikirim.
+  await expect(distributor.getByRole("button", { name: "Kirim ke kedua toko" })).toBeVisible();
+});
+
 test("penolakan menghentikan usulan tanpa mengubah jadwal", async ({ browser }) => {
   const distributor = await person(browser, "distributor", PHONE);
   await draftFromQueue(distributor);
@@ -213,7 +234,7 @@ test("penolakan menghentikan usulan tanpa mengubah jadwal", async ({ browser }) 
   await expect(tokoB.getByText("Anda sudah menjawab: Menolak")).toBeVisible();
   await expect(distributor.getByText("Salah satu toko menolak.")).toBeVisible({ timeout: 15_000 });
   const orders = await (await distributor.request.get("/api/v1/orders")).json();
-  expect(orders.items.map((o: { revision: number }) => o.revision)).toEqual([1, 1, 1]);
+  expect(orders.items.map((o: { revision: number }) => o.revision)).toEqual(Array(6).fill(1));
 });
 
 test("pengesahan yang jawabannya hilang di jaringan tidak terjadi dua kali", async ({ browser }) => {
@@ -243,7 +264,7 @@ test("pengesahan yang jawabannya hilang di jaringan tidak terjadi dua kali", asy
   expect(keys[1]).toBe(keys[0]);
   const orders = await (await distributor.request.get("/api/v1/orders")).json();
   const revisions = Object.fromEntries(orders.items.map((o: { id: string; revision: number }) => [o.id, o.revision]));
-  expect(revisions).toEqual({ "PO-A": 2, "PO-B": 2, "PO-C": 1 });
+  expect(revisions).toEqual({ "PO-A": 2, "PO-B": 2, "PO-C": 1, "PO-D": 1, "PO-E": 1, "PO-F": 1 });
   for (const order of orders.items) expect([order.qty, order.slot.cost_idr]).toEqual([20, 150000]);
   const history = await (await distributor.request.get(`/api/v1/proposals/${id}/history`)).json();
   const commits = history.events.filter((e: { action: string }) => e.action === "PROPOSAL_COMMITTED");
@@ -266,7 +287,7 @@ test("usulan kedaluwarsa tidak bisa dijawab dan pesanannya bisa dianalisis lagi"
   await check(tokoA, "hp-usulan-kedaluwarsa");
   await expect(distributor.getByText("Lewat batas waktu", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
   const orders = await (await distributor.request.get("/api/v1/orders")).json();
-  expect(orders.items.map((o: { revision: number }) => o.revision)).toEqual([1, 1, 1]);
+  expect(orders.items.map((o: { revision: number }) => o.revision)).toEqual(Array(6).fill(1));
 
   // Penahanan sudah dilepas: usulan baru untuk pesanan yang sama bisa dikirim.
   await draftFromQueue(distributor);
