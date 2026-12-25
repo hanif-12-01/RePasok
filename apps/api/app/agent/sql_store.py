@@ -5,6 +5,7 @@ Hak yang dibutuhkan (diuji di `tests/integration/test_agent_sql_store.py`):
   simulation_runs, agent_jobs, agent_events.
 - INSERT: agent_events, simulation_runs, proposals, input_requests.
 - UPDATE (status, attempts, lease_until, proposal_id, result_code): agent_jobs.
+- SELECT, INSERT, UPDATE: worker_status (tanda hidup).
 - UPDATE (updated_at): stock_heads — tidak pernah ditulis; PostgreSQL mensyaratkan
   hak UPDATE untuk `SELECT ... FOR SHARE`, yang menyerialkan penulisan draf
   dengan perubahan stok (penulis stok mengunci baris yang sama).
@@ -20,6 +21,7 @@ from collections.abc import Callable, Sequence
 from datetime import datetime, timedelta
 
 from sqlalchemy import Engine, and_, func, insert, or_, select, tuple_, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from app.agent import constants as c
@@ -126,6 +128,17 @@ class SqlAgentStore:
 
     def _session(self) -> Session:
         return Session(self._engine, expire_on_commit=False)
+
+    # --- tanda hidup ----------------------------------------------------------
+
+    def heartbeat(self, now_utc: datetime, model_mode: str) -> None:
+        statement = pg_insert(m.WorkerStatus).values(id="agent", model_mode=model_mode, seen_at=now_utc)
+        with self._session() as db, db.begin():
+            db.execute(
+                statement.on_conflict_do_update(
+                    index_elements=["id"], set_={"model_mode": model_mode, "seen_at": now_utc}
+                )
+            )
 
     # --- antrean --------------------------------------------------------------
 

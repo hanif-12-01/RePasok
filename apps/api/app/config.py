@@ -19,6 +19,8 @@ class Settings:
     default_timezone: str
     policy_version: str
     database_url: str | None
+    # Pemilik skema; hanya untuk rilis, data demo, dan reset. Jangan diberikan ke `api`/`worker`.
+    migration_database_url: str | None
     worker_database_url: str | None
     session_secret: str | None
     allowed_origins: tuple[str, ...]
@@ -46,6 +48,7 @@ def get_settings() -> Settings:
         default_timezone=os.getenv("DEFAULT_TIMEZONE", "Asia/Makassar"),
         policy_version=os.getenv("POLICY_VERSION", "v0.1-draft"),
         database_url=os.getenv("DATABASE_URL") or None,
+        migration_database_url=os.getenv("MIGRATION_DATABASE_URL") or None,
         worker_database_url=os.getenv("WORKER_DATABASE_URL") or None,
         session_secret=os.getenv("SESSION_SECRET") or None,
         allowed_origins=_parse_origins(os.getenv("ALLOWED_ORIGINS")),

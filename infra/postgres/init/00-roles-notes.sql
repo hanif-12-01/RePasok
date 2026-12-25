@@ -9,5 +9,7 @@
 -- - `01-worker-role.sh`           : membuat `repasok_worker` dengan sandi dari env.
 -- - migrasi `0002_worker_grants`  : hak tabel least-privilege.
 --
--- TODO:
--- - Pisahkan role migrasi dari role API (`api` masih memakai superuser lokal).
+-- - migrasi `0004_api_role`       : role `repasok_api` untuk server; login dipasang oleh
+--   `python -m app.release`.
+--
+-- Compose lokal masih menjalankan `api` sebagai pemilik database (lihat docs/deploy.md).

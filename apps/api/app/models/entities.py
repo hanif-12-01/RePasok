@@ -330,3 +330,13 @@ class IdempotencyRequest(Base):
     __table_args__ = (
         UniqueConstraint("actor_id", "operation", "idempotency_key", name="uq_request_idempotency"),
     )
+
+
+class WorkerStatus(Base):
+    """Tanda hidup pekerja; satu baris yang diperbarui berkala."""
+
+    __tablename__ = "worker_status"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    model_mode: Mapped[str] = mapped_column(String(16), nullable=False)
+    seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

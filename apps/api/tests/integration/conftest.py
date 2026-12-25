@@ -30,6 +30,7 @@ from app.services.security import hash_password
 API_ROOT = Path(__file__).resolve().parents[2]
 # Sandi khusus database uji sekali pakai.
 TEST_PASSWORD = "sandi-uji-integrasi"
+API_ROLE = "repasok_api"
 
 
 @pytest.fixture(scope="session")
@@ -68,6 +69,7 @@ def clean_db(engine, database_url, monkeypatch):
     monkeypatch.setenv("ALLOW_DEMO_SEED", "true")
     monkeypatch.setenv("DEMO_PASSWORD", TEST_PASSWORD)
     monkeypatch.setenv("DATABASE_URL", database_url)
+    monkeypatch.delenv("MIGRATION_DATABASE_URL", raising=False)
     monkeypatch.setenv("SESSION_SECRET", "rahasia-uji-" + "x" * 32)
     get_settings.cache_clear()
     tables = ", ".join(Base.metadata.tables)
@@ -128,5 +130,9 @@ class ApiUser:
 
 
 @pytest.fixture
-def login(world):
+def login(world, database_url, monkeypatch):
+    # Permintaan API memakai role terbatas seperti di server, bukan superuser database uji.
+    url = make_url(database_url).update_query_dict({"options": f"-c role={API_ROLE}"})
+    monkeypatch.setenv("DATABASE_URL", url.render_as_string(hide_password=False))
+    get_settings.cache_clear()
     return ApiUser

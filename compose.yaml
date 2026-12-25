@@ -33,6 +33,7 @@ services:
     build:
       context: ./apps/api
       dockerfile: Dockerfile
+      target: dev
     command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
     environment:
       APP_ENV: ${APP_ENV:-local}
@@ -64,6 +65,7 @@ services:
     build:
       context: ./apps/api
       dockerfile: Dockerfile
+      target: dev
     command: ["python", "-m", "app.agent.worker"]
     environment:
       APP_ENV: ${APP_ENV:-local}
@@ -87,6 +89,7 @@ services:
     build:
       context: ./apps/web
       dockerfile: Dockerfile
+      target: dev
     command: ["npm", "run", "dev"]
     environment:
       API_INTERNAL_URL: ${API_INTERNAL_URL:-http://api:8000}

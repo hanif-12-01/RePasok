@@ -22,7 +22,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
-from app.db import get_api_engine
+from app.db import get_admin_engine
 from app.models.entities import Membership, Order, Slot, StockHead, StockSnapshot, User
 from app.services.common import local_date, utc_now
 from app.services.security import hash_password, verify_password
@@ -125,7 +125,8 @@ def _ensure_account(
         )
 
 
-def seed_demo_data() -> None:
+def require_demo_sandbox() -> str:
+    """Pastikan ini sandbox demo dan kembalikan sandi akun demo."""
     settings = get_settings()
     if settings.app_env not in ALLOWED_SEED_ENVS or not settings.allow_demo_seed:
         raise RuntimeError(
@@ -136,40 +137,50 @@ def seed_demo_data() -> None:
         raise RuntimeError(
             f"Seed demo ditolak: DEMO_PASSWORD wajib diisi, minimal {MIN_DEMO_PASSWORD_LENGTH} karakter."
         )
+    return password
 
+
+def write_demo_data(db: Session, password: str) -> None:
+    """Tambahkan baris demo yang belum ada, dalam transaksi milik pemanggil."""
+    settings = get_settings()
     now = utc_now()
     today = local_date(now, settings.default_timezone)
-    with Session(get_api_engine()) as db, db.begin():
-        _ensure_account(db, "distributor", "DISTRIBUTOR", None, password, now)
-        for store in DEMO_STORES:
-            _ensure_account(db, f"toko_{store.key}", "STORE", f"store-{store.key}", password, now)
+    _ensure_account(db, "distributor", "DISTRIBUTOR", None, password, now)
+    for store in DEMO_STORES:
+        _ensure_account(db, f"toko_{store.key}", "STORE", f"store-{store.key}", password, now)
 
-            slot = demo_slot(store, today, settings.default_timezone)
-            if db.get(Slot, slot.id) is None:
-                db.add(slot)
-                db.flush()
+        slot = demo_slot(store, today, settings.default_timezone)
+        if db.get(Slot, slot.id) is None:
+            db.add(slot)
+            db.flush()
 
-            order = demo_order(store, today)
-            if db.get(Order, order.id) is None:
-                db.add(order)
+        order = demo_order(store, today)
+        if db.get(Order, order.id) is None:
+            db.add(order)
 
-            head = db.scalars(
-                select(StockHead).where(StockHead.store_id == f"store-{store.key}", StockHead.sku == SKU)
-            ).first()
-            if head is None:
-                snapshot = demo_snapshot(store, now)
-                db.add(snapshot)
-                db.flush()
-                db.add(
-                    StockHead(
-                        id=f"head-{store.key}-demo",
-                        store_id=snapshot.store_id,
-                        sku=SKU,
-                        current_snapshot_id=snapshot.id,
-                        revision=1,
-                        updated_at=now,
-                    )
+        head = db.scalars(
+            select(StockHead).where(StockHead.store_id == f"store-{store.key}", StockHead.sku == SKU)
+        ).first()
+        if head is None:
+            snapshot = demo_snapshot(store, now)
+            db.add(snapshot)
+            db.flush()
+            db.add(
+                StockHead(
+                    id=f"head-{store.key}-demo",
+                    store_id=snapshot.store_id,
+                    sku=SKU,
+                    current_snapshot_id=snapshot.id,
+                    revision=1,
+                    updated_at=now,
                 )
+            )
+
+
+def seed_demo_data() -> None:
+    password = require_demo_sandbox()
+    with Session(get_admin_engine()) as db, db.begin():
+        write_demo_data(db, password)
 
 
 if __name__ == "__main__":

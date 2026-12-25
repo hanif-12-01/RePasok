@@ -11,6 +11,11 @@ MAX_ACTIVE_SECONDS = 60  # Tidak termasuk waktu tunggu manusia (WAITING_INPUT).
 WORKER_LEASE_SECONDS = 90
 MAX_RECOVERY_ATTEMPTS = 1
 
+# Tanda hidup pekerja. Selama mengerjakan tugas pekerja tidak melapor, jadi batas basi
+# harus lebih panjang daripada satu tugas penuh.
+HEARTBEAT_SECONDS = 10
+HEARTBEAT_STALE_SECONDS = WORKER_LEASE_SECONDS + 30
+
 # Status tugas yang diizinkan pada siklus worker
 JOB_STATUS_QUEUED = "QUEUED"
 JOB_STATUS_RUNNING = "RUNNING"

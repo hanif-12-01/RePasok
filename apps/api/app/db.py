@@ -26,6 +26,11 @@ def get_api_database_url() -> str:
     return url
 
 
+def get_admin_database_url() -> str:
+    """URL pemilik skema, untuk rilis, data demo, dan reset. Lokal: sama dengan `DATABASE_URL`."""
+    return get_settings().migration_database_url or get_api_database_url()
+
+
 def get_worker_database_url() -> str:
     url = get_settings().worker_database_url
     if not url:
@@ -48,6 +53,10 @@ def _engine_for(url: str) -> Engine:
 
 def get_api_engine() -> Engine:
     return _engine_for(get_api_database_url())
+
+
+def get_admin_engine() -> Engine:
+    return _engine_for(get_admin_database_url())
 
 
 def get_worker_engine() -> Engine:

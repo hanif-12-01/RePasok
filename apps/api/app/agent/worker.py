@@ -118,7 +118,11 @@ def run_worker_once(
 
 
 def run_forever(store: AgentStore, model: ModelClient, *, poll_seconds: float = 2.0) -> None:
+    last_beat = float("-inf")
     while True:
+        if time.monotonic() - last_beat >= c.HEARTBEAT_SECONDS:
+            store.heartbeat(_utcnow(), model.mode)
+            last_beat = time.monotonic()
         if run_worker_once(store, model) is None:
             time.sleep(poll_seconds)
 

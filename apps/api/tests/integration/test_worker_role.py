@@ -32,11 +32,13 @@ READABLE = {
     "simulation_runs",
     "agent_jobs",
     "agent_events",
+    "worker_status",
 }
-INSERTABLE = {"agent_events", "simulation_runs", "proposals", "input_requests"}
+INSERTABLE = {"agent_events", "simulation_runs", "proposals", "input_requests", "worker_status"}
 UPDATABLE_COLUMNS = {
     "agent_jobs": {"status", "attempts", "lease_until", "proposal_id", "result_code"},
     "stock_heads": {"updated_at"},
+    "worker_status": {"model_mode", "seen_at"},
 }
 
 

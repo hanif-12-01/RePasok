@@ -81,6 +81,9 @@ class InMemoryAgentStore:
         self.orders[order.order_id] = order
         self.slots[slot.slot_id] = slot
 
+    def heartbeat(self, now_utc: datetime, model_mode: str) -> None:
+        self.last_heartbeat = (now_utc, model_mode)
+
     def set_stock(
         self,
         store_id: str,

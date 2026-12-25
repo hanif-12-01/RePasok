@@ -115,6 +115,10 @@ class InputRequest:
 
 
 class AgentStore(Protocol):
+    def heartbeat(self, now_utc: datetime, model_mode: str) -> None:
+        """Catat bahwa pekerja masih hidup dan model apa yang dipakainya."""
+        ...
+
     def claim_job(
         self, now_utc: datetime, lease_seconds: int, max_recovery_attempts: int
     ) -> JobRecord | None:
