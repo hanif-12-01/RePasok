@@ -75,7 +75,7 @@ services:
       WORKER_DATABASE_URL: ${WORKER_DATABASE_URL:-postgresql+psycopg://repasok_worker:${WORKER_DB_PASSWORD:-CHANGE_ME_WORKER_PASSWORD}@db:5432/repasok}
       # Hanya pekerja yang boleh menerima kredensial model.
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.6-flash}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
       # Catatan keamanan: SESSION_SECRET dan DATABASE_URL (privileged) TIDAK diberikan ke `worker`.
     volumes:
       - ./apps/api:/app

@@ -1,7 +1,7 @@
 """Draf instruksi sistem agen (Draf Teknis 0.1 hlm. 5).
 
-Belum dievaluasi dengan model nyata; wajib diuji ulang lima kali dengan
-redaksi berbeda saat integrasi langsung dilakukan (Draf hlm. 10).
+Baru satu kali berjalan sampai draf dengan model nyata (25 Des 2026). Uji lima
+redaksi berbeda (Draf hlm. 10) belum dilakukan.
 """
 
 SYSTEM_INSTRUCTION_DRAFT = """\

@@ -24,7 +24,7 @@ Perintah dijalankan dari akar repositori kecuali disebut lain.
 
 | Pemeriksaan | Hasil |
 | --- | --- |
-| `pytest` dengan PostgreSQL 17 (`TEST_DATABASE_URL`) | **230 lulus, 0 dilewati** (105 unit, 125 integrasi) |
+| `pytest` dengan PostgreSQL 17 (`TEST_DATABASE_URL`) | **232 lulus, 0 dilewati** (107 unit, 125 integrasi) |
 | `docker compose build` untuk `api`, `worker`, dan `web` (tahap `dev`) | Berhasil |
 | `scripts/uji-operasional.sh`: alur tiga akun di Edge, API dan PostgreSQL nyata, `api` memakai role `repasok_api`, model tiruan | 8 lulus |
 | `UJI_IMAGE=1 scripts/uji-operasional.sh`: alur yang sama di atas citra server, lewat `app.release`; proses bukan root, tanpa alat uji, reset demo berjalan | 8 lulus |
@@ -35,7 +35,9 @@ Perintah dijalankan dari akar repositori kecuali disebut lain.
 | Uji HTTP singkat ke `api` di Docker (login, daftar data, antre analisis, CSRF, peran) | Sesuai harapan (24 Desember) |
 | `worker` tanpa `GEMINI_API_KEY` | Keluar dengan pesan "worker tidak dijalankan" (24 Desember) |
 
-**Belum diverifikasi:** pemasangan di layanan hosting; layar operasional di ponsel fisik, Safari, dan Firefox; `worker` sebagai layanan jangka panjang; HTTPS; skrip init pada volume database lama; evaluasi Gemini langsung yang disengaja. Typecheck dan build web lolos. Tes landing dijelaskan di [landing-v3-rencana.md](landing-v3-rencana.md).
+**Di layanan hosting (25 Desember 2026):** web dan API di Vercel dengan database Supabase; satu alur lengkap dengan `gemini-3.5-flash-lite` sampai disahkan, lalu data demo di-reset.
+
+**Belum diverifikasi:** layar operasional di ponsel fisik, Safari, dan Firefox; `worker` sebagai layanan jangka panjang; skrip init pada volume database lama; evaluasi Gemini berulang dan lima redaksi. Typecheck dan build web lolos. Tes landing dijelaskan di [landing-v3-rencana.md](landing-v3-rencana.md).
 
 Versi yang dipakai saat verifikasi: Python 3.12 (venv `apps/api/.venv`), Docker 29.10.2, Docker Compose 5.8.1, citra `postgres:17-alpine`. Dependensi Python dikunci di `apps/api/uv.lock`; dependensi web di `apps/web/package-lock.json`.
 

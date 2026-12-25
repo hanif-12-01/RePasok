@@ -7,8 +7,8 @@ Aturan Draf Teknis 0.1 hlm. 4, 10, dan 11:
 - Riwayat percakapan (termasuk `thought_signature`) hanya ada di memori dan tidak disimpan.
 - Klien yang disuntikkan (tes) selalu berlabel `MOCK`, bukan eksekusi model langsung.
 
-Uji nyata belum berhasil. Percobaan 25 Des 2026 berakhir HTTP 504: dengan tingkat
-berpikir bawaan (`medium`), tiap giliran terlalu lambat untuk anggaran 60 detik.
+Uji nyata 25 Des 2026: `gemini-3.5-flash-lite` selesai dalam anggaran 60 detik;
+`gemini-3.6-flash` dan `gemini-3.8-flash` berakhir HTTP 504 karena terlalu lambat.
 """
 
 from __future__ import annotations

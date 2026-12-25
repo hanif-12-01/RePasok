@@ -38,7 +38,7 @@ Sumber: **TukarGiliran / Draf Teknis 0.1** (hlm. 1, 3, 4, 7, 8, 10, 11, 13) sert
 8. **Retensi** `audit_events`, `requests`, dan `sessions` belum ditentukan.
 9. **Data demo cepat kedaluwarsa** — batas perubahan habis di akhir hari seed dan stok basi setelah 24 jam. `python -m app.reset_demo --yes` mengembalikannya ke awal; jadwal menjalankannya untuk demo dan akses juri belum ditetapkan.
 10. **Ketersediaan model** (hlm. 3 & 4)
-    - Evaluasi `GEMINI_MODEL=gemini-3.6-flash` secara sengaja: keandalan, latensi terhadap batas 60 detik, dan uji lima redaksi.
+    - `gemini-3.5-flash-lite` baru berhasil sekali di situs publik (25 Des 2026). Keandalan berulang dan uji lima redaksi belum dilakukan.
 11. **Kesesuaian runtime** — verifikasi memakai Python 3.12, PostgreSQL 17, dan citra Node.js 22 untuk `web`. Belum dicoba di layanan hosting.
 12. **Kebutuhan tampilan tanpa login & tenggat lomba** (hlm. 12 & 13)
     - Demo 90–180 detik (min. 720p, satu pengambilan); aplikasi dan pratinjau poster dapat diakses tanpa login hingga minimal 19 Januari 2027 23.59 WIB; unggah paling lambat 6 Januari 2027 23.59 WIB (target internal 18.00 WIB). Selaraskan "tanpa login" dengan aturan sesi dan pemisahan data toko.

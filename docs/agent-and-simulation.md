@@ -50,7 +50,7 @@ Pekerja menambahkan pengecualian: pesanan sedang ditahan (`ORDER_ON_HOLD`), pasa
 
 ## 3. Agen (`apps/api/app/agent/`)
 
-SDK `google-genai` dengan **eksekusi fungsi manual** (automatic function calling dimatikan). Model dari `GEMINI_MODEL`, default `gemini-3.6-flash`.
+SDK `google-genai` dengan **eksekusi fungsi manual** (automatic function calling dimatikan). Model dari `GEMINI_MODEL`, default `gemini-3.5-flash-lite`.
 
 | Berkas | Isi |
 | --- | --- |
@@ -73,6 +73,26 @@ SDK `google-genai` dengan **eksekusi fungsi manual** (automatic function calling
 | `close_case` | `reason_code` | `BASELINE_ALREADY_SAFE`, `NO_ELIGIBLE_CANDIDATE`, atau `NO_SAFE_CANDIDATE` (harus cocok dengan temuan server) |
 
 Model tidak diberi alat untuk menyetujui, menukar alokasi, membayar, atau mengirim pesan.
+
+### Siapa yang menentukan jawaban
+
+Model hanya memilih langkah berikutnya. Semua angka, peringkat, dan kalimat di layar berasal dari server:
+
+- `simulate_pair` menghitung stok dengan rumus tetap; model tidak memberi angka apa pun.
+- `create_draft` ditolak (`NOT_TOP_RANKED`) kecuali untuk kandidat teratas menurut server.
+- `close_case` ditolak bila alasannya tidak sama dengan temuan server.
+- Teks jawaban model tidak disimpan dan tidak ditampilkan.
+
+`apps/api/tests/unit/test_agent_accuracy.py` menjalankan 1.500 kasus acak dengan model tiruan yang sering salah langkah, lalu membandingkan tiap hasil dengan hitungan yang ditulis terpisah.
+
+Yang tidak dijamin:
+
+- Model bisa gagal menyelesaikan analisis (batas waktu atau batas panggilan). Hasilnya "tidak tuntas", bukan jawaban salah.
+- Bila jadwal pesanan yang dianalisis sudah aman, model boleh menutup kasus atau tetap mencari tukar yang membantu toko lain. Keduanya sesuai hitungan, tetapi bisa berbeda antar-percobaan.
+- Paling banyak 2 kandidat diuji; "terbaik" berarti terbaik di antara yang diuji.
+- Kebenaran angka bergantung pada data stok yang diisi toko dan pada asumsi simulasi (penjualan harian tetap, terlambat paling lama 1 hari).
+
+Uji langsung 25 Desember 2026 pada paket gratis, anggaran 60 detik: `gemini-3.6-flash` dan `gemini-3.8-flash` kehabisan waktu; `gemini-3.5-flash-lite` selesai sampai draf (5 panggilan, sekitar 9 detik). Tiap model baru diuji satu atau dua kali.
 
 ### Pagar di server
 
@@ -98,8 +118,8 @@ Toko menjawab lewat `POST /api/v1/stocks`. Tugas lama ditutup (`SUPERSEDED_BY_NE
 
 ## 4. Status Pengujian Agen
 
-- Diuji dengan model tiruan: `tests/unit/test_agent_executor.py`, `test_agent_gemini.py`.
+- Diuji dengan model tiruan: `tests/unit/test_agent_executor.py`, `test_agent_gemini.py`, `test_agent_accuracy.py`.
 - Diuji pada PostgreSQL 17: `tests/integration/test_agent_sql_store.py`.
-- **Belum ada evaluasi Gemini langsung yang disengaja**, termasuk uji ulang lima redaksi (Draf hlm. 10).
+- Uji langsung 25 Desember 2026: satu alur sampai disahkan di situs uji (lihat bagian 3). **Uji ulang lima redaksi (Draf hlm. 10) belum dilakukan.**
 - Satu eksekusi langsung terjadi tanpa disengaja pada 24 Desember 2026: tiga panggilan alat berhasil (`read_case`, `find_candidates`, `simulate_pair`), lalu permintaan model gagal dengan HTTP 504 dan tugas berakhir `INCOMPLETE` / `TIME_LIMIT`. Itu bukan evaluasi mutu.
 - Belum ada pembersihan `holds` kedaluwarsa.

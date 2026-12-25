@@ -56,7 +56,7 @@ def get_settings() -> Settings:
         session_secret=os.getenv("SESSION_SECRET") or None,
         allowed_origins=_parse_origins(os.getenv("ALLOWED_ORIGINS")),
         gemini_api_key=os.getenv("GEMINI_API_KEY") or None,
-        # Target kandidat awal; wajib diuji ketersediaan akses sebelum dikunci.
-        gemini_model=os.getenv("GEMINI_MODEL", "gemini-3.6-flash"),
+        # Dipilih dari uji langsung 25 Des 2026: model Flash yang lebih besar kehabisan 60 detik.
+        gemini_model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
         agent_on_demand=_parse_bool(os.getenv("AGENT_ON_DEMAND"), default=False),
     )
